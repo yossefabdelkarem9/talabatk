@@ -1,0 +1,328 @@
+{
+  "@@locale": "ar",
+  "@@last_modified": "2026-06-01",
+
+  "appName": "طلباتك",
+  "@appName": { "description": "The name of the application" },
+
+  "appTagline": "اطلب الآن... نوصلك أسرع",
+  "@appTagline": { "description": "App tagline shown on splash and onboarding" },
+
+  "appTaglineSecondary": "كل ما تحتاجه... يصل إليك",
+  "@appTaglineSecondary": { "description": "Secondary tagline" },
+
+  "loading": "جاري التحميل...",
+  "@loading": { "description": "Generic loading text" },
+
+  "retry": "إعادة المحاولة",
+  "@retry": { "description": "Retry button label" },
+
+  "cancel": "إلغاء",
+  "@cancel": { "description": "Cancel button label" },
+
+  "confirm": "تأكيد",
+  "@confirm": { "description": "Confirm button label" },
+
+  "save": "حفظ",
+  "@save": { "description": "Save button label" },
+
+  "delete": "حذف",
+  "@delete": { "description": "Delete button label" },
+
+  "edit": "تعديل",
+  "@edit": { "description": "Edit button label" },
+
+  "done": "تم",
+  "@done": { "description": "Done button label" },
+
+  "next": "التالي",
+  "@next": { "description": "Next button label" },
+
+  "back": "رجوع",
+  "@back": { "description": "Back button label" },
+
+  "skip": "تخطي",
+  "@skip": { "description": "Skip button label" },
+
+  "yes": "نعم",
+  "@yes": { "description": "Yes label" },
+
+  "no": "لا",
+  "@no": { "description": "No label" },
+
+  "or": "أو",
+  "@or": { "description": "Or divider" },
+
+  "optional": "اختياري",
+  "@optional": { "description": "Optional field label" },
+
+  "required": "مطلوب",
+  "@required": { "description": "Required field label" },
+
+  "unknownError": "حدث خطأ غير متوقع. يرجى المحاولة مجدداً.",
+  "@unknownError": { "description": "Generic unknown error message" },
+
+  "networkError": "لا يوجد اتصال بالإنترنت. يرجى التحقق من اتصالك.",
+  "@networkError": { "description": "Network connectivity error" },
+
+  "noResultsFound": "لا توجد نتائج",
+  "@noResultsFound": { "description": "Empty state title" },
+
+  "pullToRefresh": "اسحب للتحديث",
+  "@pullToRefresh": { "description": "Pull to refresh hint" },
+
+  "onboardingTitle1": "توصيل سريع",
+  "@onboardingTitle1": { "description": "First onboarding screen title" },
+
+  "onboardingSubtitle1": "احصل على طلبك في أقل من 30 دقيقة مباشرة إلى بابك",
+  "@onboardingSubtitle1": { "description": "First onboarding screen subtitle" },
+
+  "onboardingTitle2": "آمن وموثوق",
+  "@onboardingTitle2": { "description": "Second onboarding screen title" },
+
+  "onboardingSubtitle2": "تتبع طلبك لحظة بلحظة مع ضمان الأمان الكامل",
+  "@onboardingSubtitle2": { "description": "Second onboarding screen subtitle" },
+
+  "onboardingTitle3": "دعم 24/7",
+  "@onboardingTitle3": { "description": "Third onboarding screen title" },
+
+  "onboardingSubtitle3": "فريق دعم متاح على مدار الساعة لخدمتك في أي وقت",
+  "@onboardingSubtitle3": { "description": "Third onboarding screen subtitle" },
+
+  "getStarted": "ابدأ الآن",
+  "@getStarted": { "description": "Get started CTA on last onboarding screen" },
+
+  "loginTitle": "مرحباً بك",
+  "@loginTitle": { "description": "Login screen title" },
+
+  "loginSubtitle": "أدخل رقم هاتفك للمتابعة",
+  "@loginSubtitle": { "description": "Login screen subtitle" },
+
+  "phoneNumber": "رقم الهاتف",
+  "@phoneNumber": { "description": "Phone number field label" },
+
+  "phoneNumberHint": "01XXXXXXXXX",
+  "@phoneNumberHint": { "description": "Phone number field hint" },
+
+  "sendOtp": "إرسال رمز التحقق",
+  "@sendOtp": { "description": "Send OTP button label" },
+
+  "continueWithGoogle": "المتابعة بحساب Google",
+  "@continueWithGoogle": { "description": "Google sign-in button label" },
+
+  "termsAndPrivacy": "بالمتابعة، أنت توافق على شروط الاستخدام وسياسة الخصوصية",
+  "@termsAndPrivacy": { "description": "Terms and privacy consent text" },
+
+  "otpTitle": "أدخل رمز التحقق",
+  "@otpTitle": { "description": "OTP screen title" },
+
+  "otpSubtitle": "أرسلنا رمز مكون من 6 أرقام إلى",
+  "@otpSubtitle": { "description": "OTP screen subtitle" },
+
+  "otpResendIn": "إعادة الإرسال خلال",
+  "@otpResendIn": { "description": "OTP resend countdown label" },
+
+  "otpResend": "إعادة إرسال الرمز",
+  "@otpResend": { "description": "OTP resend button label" },
+
+  "otpVerify": "تحقق",
+  "@otpVerify": { "description": "OTP verify button label" },
+
+  "otpInvalid": "رمز التحقق غير صحيح",
+  "@otpInvalid": { "description": "OTP invalid error" },
+
+  "otpExpired": "انتهت صلاحية الرمز. يرجى طلب رمز جديد.",
+  "@otpExpired": { "description": "OTP expired error" },
+
+  "profileCompletionTitle": "أكمل ملفك الشخصي",
+  "@profileCompletionTitle": { "description": "Profile completion screen title" },
+
+  "profileCompletionSubtitle": "أخبرنا عن نفسك لإكمال إنشاء حسابك",
+  "@profileCompletionSubtitle": { "description": "Profile completion screen subtitle" },
+
+  "fullName": "الاسم الكامل",
+  "@fullName": { "description": "Full name field label" },
+
+  "fullNameHint": "أدخل اسمك الكامل",
+  "@fullNameHint": { "description": "Full name field hint" },
+
+  "emailAddress": "البريد الإلكتروني",
+  "@emailAddress": { "description": "Email field label" },
+
+  "emailAddressHint": "example@email.com",
+  "@emailAddressHint": { "description": "Email field hint" },
+
+  "addPhoto": "إضافة صورة",
+  "@addPhoto": { "description": "Add photo button" },
+
+  "changePhoto": "تغيير الصورة",
+  "@changePhoto": { "description": "Change photo button" },
+
+  "completeProfile": "إكمال الملف الشخصي",
+  "@completeProfile": { "description": "Complete profile button" },
+
+  "signOut": "تسجيل الخروج",
+  "@signOut": { "description": "Sign out button label" },
+
+  "signOutConfirm": "هل تريد تسجيل الخروج؟",
+  "@signOutConfirm": { "description": "Sign out confirmation dialog title" },
+
+  "navHome": "الرئيسية",
+  "@navHome": { "description": "Bottom nav home label" },
+
+  "navOrders": "طلباتي",
+  "@navOrders": { "description": "Bottom nav orders label" },
+
+  "navAddresses": "عناويني",
+  "@navAddresses": { "description": "Bottom nav addresses label" },
+
+  "navProfile": "حسابي",
+  "@navProfile": { "description": "Bottom nav profile label" },
+
+  "addressesTitle": "عناويني",
+  "@addressesTitle": { "description": "Addresses screen title" },
+
+  "addAddress": "إضافة عنوان",
+  "@addAddress": { "description": "Add address button" },
+
+  "editAddress": "تعديل العنوان",
+  "@editAddress": { "description": "Edit address screen title" },
+
+  "deleteAddress": "حذف العنوان",
+  "@deleteAddress": { "description": "Delete address button" },
+
+  "deleteAddressConfirm": "هل تريد حذف هذا العنوان؟",
+  "@deleteAddressConfirm": { "description": "Delete address confirmation" },
+
+  "setAsDefault": "تعيين كعنوان افتراضي",
+  "@setAsDefault": { "description": "Set as default address button" },
+
+  "defaultAddress": "العنوان الافتراضي",
+  "@defaultAddress": { "description": "Default address badge label" },
+
+  "addressLabel": "تسمية العنوان",
+  "@addressLabel": { "description": "Address label field" },
+
+  "addressLabelHint": "البيت، العمل، أخرى...",
+  "@addressLabelHint": { "description": "Address label hint" },
+
+  "addressLine": "العنوان التفصيلي",
+  "@addressLine": { "description": "Address line field label" },
+
+  "addressLineHint": "الشارع، المبنى، الدور...",
+  "@addressLineHint": { "description": "Address line field hint" },
+
+  "pickOnMap": "اختر على الخريطة",
+  "@pickOnMap": { "description": "Pick on map button" },
+
+  "currentLocation": "موقعي الحالي",
+  "@currentLocation": { "description": "Current location button" },
+
+  "mapPickerTitle": "حدد موقعك",
+  "@mapPickerTitle": { "description": "Map picker screen title" },
+
+  "mapPickerHint": "اسحب الخريطة لتحديد موقعك",
+  "@mapPickerHint": { "description": "Map picker instruction hint" },
+
+  "confirmLocation": "تأكيد الموقع",
+  "@confirmLocation": { "description": "Confirm location button" },
+
+  "detectingLocation": "جاري تحديد موقعك...",
+  "@detectingLocation": { "description": "Location detection loading text" },
+
+  "locationPermissionDenied": "الوصول إلى الموقع مرفوض",
+  "@locationPermissionDenied": { "description": "Location permission denied" },
+
+  "locationPermissionMessage": "نحتاج إذن الموقع لتحديد عنوانك بدقة",
+  "@locationPermissionMessage": { "description": "Location permission explanation" },
+
+  "openSettings": "فتح الإعدادات",
+  "@openSettings": { "description": "Open settings button" },
+
+  "noAddresses": "لا توجد عناوين محفوظة",
+  "@noAddresses": { "description": "Empty addresses state title" },
+
+  "noAddressesSubtitle": "أضف عنوانك الأول لتتمكن من تلقي طلباتك",
+  "@noAddressesSubtitle": { "description": "Empty addresses state subtitle" },
+
+  "validationRequired": "هذا الحقل مطلوب",
+  "@validationRequired": { "description": "Required validation error" },
+
+  "validationInvalidPhone": "رقم الهاتف غير صالح",
+  "@validationInvalidPhone": { "description": "Invalid phone validation error" },
+
+  "validationInvalidEmail": "البريد الإلكتروني غير صالح",
+  "@validationInvalidEmail": { "description": "Invalid email validation error" },
+
+  "validationNameTooShort": "الاسم يجب أن يكون حرفين على الأقل",
+  "@validationNameTooShort": { "description": "Name too short validation error" },
+
+  "validationNameTooLong": "الاسم طويل جداً",
+  "@validationNameTooLong": { "description": "Name too long validation error" },
+
+  "authSuccess": "تم تسجيل الدخول بنجاح",
+  "@authSuccess": { "description": "Auth success message" },
+
+  "profileSaved": "تم حفظ الملف الشخصي بنجاح",
+  "@profileSaved": { "description": "Profile saved success message" },
+
+  "addressSaved": "تم حفظ العنوان بنجاح",
+  "@addressSaved": { "description": "Address saved success message" },
+
+  "addressDeleted": "تم حذف العنوان",
+  "@addressDeleted": { "description": "Address deleted success message" },
+
+  "addressSetAsDefault": "تم تعيين العنوان الافتراضي",
+  "@addressSetAsDefault": { "description": "Address set as default success message" },
+
+  "notificationPermissionTitle": "تفعيل الإشعارات",
+  "@notificationPermissionTitle": { "description": "Notification permission dialog title" },
+
+  "notificationPermissionMessage": "فعّل الإشعارات لتلقي تحديثات طلباتك فور وصولها",
+  "@notificationPermissionMessage": { "description": "Notification permission explanation" },
+
+  "allowNotifications": "السماح",
+  "@allowNotifications": { "description": "Allow notifications button" },
+
+  "laterNotifications": "لاحقاً",
+  "@laterNotifications": { "description": "Later notifications button" },
+
+  "profileTitle": "الملف الشخصي",
+  "@profileTitle": { "description": "Profile screen title" },
+
+  "myOrders": "طلباتي",
+  "@myOrders": { "description": "My orders section" },
+
+  "myAddresses": "عناويني",
+  "@myAddresses": { "description": "My addresses section" },
+
+  "settings": "الإعدادات",
+  "@settings": { "description": "Settings section" },
+
+  "helpAndSupport": "المساعدة والدعم",
+  "@helpAndSupport": { "description": "Help and support menu item" },
+
+  "aboutApp": "عن التطبيق",
+  "@aboutApp": { "description": "About app menu item" },
+
+  "version": "الإصدار",
+  "@version": { "description": "App version label" },
+
+  "comingSoon": "قريباً",
+  "@comingSoon": { "description": "Coming soon placeholder" },
+
+  "homeWelcome": "أهلاً بك 👋",
+  "@homeWelcome": { "description": "Home screen welcome greeting" },
+
+  "homeQuestion": "ماذا تريد اليوم؟",
+  "@homeQuestion": { "description": "Home screen question" },
+
+  "searchHint": "ابحث عن مطاعم، صيدليات، متاجر...",
+  "@searchHint": { "description": "Home search bar hint" },
+
+  "uploading": "جاري الرفع...",
+  "@uploading": { "description": "Upload in progress text" },
+
+  "uploadFailed": "فشل رفع الملف. يرجى المحاولة مجدداً.",
+  "@uploadFailed": { "description": "Upload failed error" }
+}
