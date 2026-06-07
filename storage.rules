@@ -1,0 +1,30 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Profile Pictures
+    match /profile_pictures/{userId}/{fileName} {
+      // Anyone authenticated can read profile pictures
+      allow read: if request.auth != null;
+      
+      // Only the user can upload/delete their own profile picture
+      // Restrict file size to < 5MB and only allow images
+      allow write: if request.auth != null 
+                   && request.auth.uid == userId
+                   && (request.resource == null || 
+                       (request.resource.size < 5 * 1024 * 1024 
+                        && request.resource.contentType.matches('image/.*')));
+    }
+    
+    // Public Assets (Categories, Restaurant logos, Menu items)
+    match /assets/{allPaths=**} {
+      allow read: if true;
+      allow write: if false; // Admin only via Firebase Console or Admin SDK
+    }
+  }
+}

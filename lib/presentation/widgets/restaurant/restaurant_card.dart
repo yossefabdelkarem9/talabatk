@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:talabatk/core/theme/app_colors.dart';
 import 'package:talabatk/core/theme/app_typography.dart';
 import 'package:talabatk/domain/entities/restaurant_entity.dart';
@@ -20,33 +21,38 @@ class RestaurantCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      label: 'مقهى ${restaurant.name}, التقييم ${restaurant.rating.toStringAsFixed(1)}',
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: restaurant.isTopRated
-                ? AppColors.orangeAccent.withValues(alpha: 0.6)
-                : AppColors.border,
-            width: restaurant.isTopRated ? 1.5 : 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: restaurant.isTopRated
+                  ? AppColors.orangeAccent.withValues(alpha: 0.6)
+                  : AppColors.border,
+              width: restaurant.isTopRated ? 1.5 : 1.0,
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildCover(),
-            _buildInfo(),
-          ],
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildCover(),
+              _buildInfo(),
+            ],
+          ),
         ),
       ),
     );
@@ -63,10 +69,11 @@ class RestaurantCard extends StatelessWidget {
             aspectRatio: 16 / 7,
             child: restaurant.coverImageUrl != null &&
                     restaurant.coverImageUrl!.isNotEmpty
-                ? Image.network(
-                    restaurant.coverImageUrl!,
+                ? CachedNetworkImage(
+                    imageUrl: restaurant.coverImageUrl!,
                     fit: BoxFit.cover,
-                    errorBuilder: (ctx, e, s) => _coverPlaceholder(),
+                    errorWidget: (ctx, url, error) => _coverPlaceholder(),
+                    placeholder: (context, url) => _coverPlaceholder(),
                   )
                 : _coverPlaceholder(),
           ),
@@ -231,13 +238,20 @@ class _Logo extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(9),
         child: url.isNotEmpty
-            ? Image.network(
-                url,
+            ? CachedNetworkImage(
+                imageUrl: url,
                 fit: BoxFit.cover,
-                errorBuilder: (ctx, e, s) => const Icon(
+                errorWidget: (ctx, url, error) => const Icon(
                   Icons.store_rounded,
                   color: AppColors.textTertiary,
                   size: 22,
+                ),
+                placeholder: (context, url) => const Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
                 ),
               )
             : const Icon(

@@ -13,16 +13,22 @@ class MapPickerResult {
   const MapPickerResult({
     required this.latitude,
     required this.longitude,
-    required this.addressLine1,
-    this.area,
+    required this.formattedAddress,
+    this.country,
     this.city,
+    this.area,
+    this.street,
+    this.building,
   });
 
   final double latitude;
   final double longitude;
-  final String addressLine1;
-  final String? area;
+  final String formattedAddress;
+  final String? country;
   final String? city;
+  final String? area;
+  final String? street;
+  final String? building;
 }
 
 /// Full-screen interactive map picker for address selection.
@@ -68,9 +74,12 @@ class _MapPickerScreenState extends State<MapPickerScreen>
   bool _isLocating = false;
   bool _isGeocoding = false;
 
-  String _addressLine1 = '';
-  String? _area;
+  String _formattedAddress = 'جاري تحديد العنوان...';
+  String? _country;
   String? _city;
+  String? _area;
+  String? _street;
+  String? _building;
 
   Timer? _geocodeDebounce;
 
@@ -167,27 +176,42 @@ class _MapPickerScreenState extends State<MapPickerScreen>
 
         if (placemarks.isNotEmpty && mounted) {
           final p = placemarks.first;
-          final street = [p.street, p.thoroughfare]
-              .where((s) => s != null && s.isNotEmpty)
-              .join('، ');
-          final addressLine = street.isNotEmpty
-              ? street
-              : '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}';
+          
+          final country = p.country;
+          final city = p.administrativeArea ?? p.locality;
+          final area = p.subLocality ?? p.subAdministrativeArea;
+          final street = p.street ?? p.thoroughfare;
+          final building = p.subThoroughfare;
+
+          // Build human-readable address: Country, City, Area, Street, Building
+          final parts = <String>[];
+          if (country != null && country.isNotEmpty) parts.add(country);
+          if (city != null && city.isNotEmpty) parts.add(city);
+          if (area != null && area.isNotEmpty) parts.add(area);
+          if (street != null && street.isNotEmpty) parts.add(street);
+          if (building != null && building.isNotEmpty) parts.add('مبنى $building');
+
+          final addressStr = parts.isNotEmpty ? parts.join('، ') : 'عنوان غير محدد';
 
           setState(() {
-            _addressLine1 = addressLine;
-            _area = p.subLocality?.isNotEmpty == true
-                ? p.subLocality
-                : p.locality;
-            _city = p.administrativeArea;
+            _formattedAddress = addressStr;
+            _country = country;
+            _city = city;
+            _area = area;
+            _street = street;
+            _building = building;
           });
         }
       } catch (e) {
-        // Geocoding failed — show coordinates
+        // Offline or Geocoding failed
         if (mounted) {
           setState(() {
-            _addressLine1 =
-                '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}';
+            _formattedAddress = 'عنوان غير محدد';
+            _country = null;
+            _city = null;
+            _area = null;
+            _street = null;
+            _building = null;
           });
         }
       } finally {
@@ -230,13 +254,15 @@ class _MapPickerScreenState extends State<MapPickerScreen>
   // ─── Confirm & Return ────────────────────────────────────────────────
 
   void _confirmLocation() {
-    if (_addressLine1.isEmpty) return;
     Navigator.of(context).pop(MapPickerResult(
       latitude: _pickedPoint.latitude,
       longitude: _pickedPoint.longitude,
-      addressLine1: _addressLine1,
-      area: _area,
+      formattedAddress: _formattedAddress,
+      country: _country,
       city: _city,
+      area: _area,
+      street: _street,
+      building: _building,
     ));
   }
 
@@ -486,10 +512,7 @@ class _MapPickerScreenState extends State<MapPickerScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _isGeocoding ? 'جاري التحديد...' :
-                      (_addressLine1.isNotEmpty
-                          ? _addressLine1
-                          : 'اضغط على الخريطة لتحديد الموقع'),
+                      _isGeocoding ? 'جاري التحديد...' : _formattedAddress,
                       style: AppTypography.titleMedium,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -515,8 +538,8 @@ class _MapPickerScreenState extends State<MapPickerScreen>
           AppButton(
             label: 'تأكيد الموقع',
             isLoading: _isGeocoding,
-            enabled: _addressLine1.isNotEmpty && !_isGeocoding,
-            onPressed: _addressLine1.isNotEmpty ? _confirmLocation : null,
+            enabled: !_isGeocoding,
+            onPressed: !_isGeocoding ? _confirmLocation : null,
             icon: const Icon(Icons.check_rounded,
                 color: Colors.white, size: 20),
           ),

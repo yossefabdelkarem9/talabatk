@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../domain/entities/user_entity.dart';
@@ -50,6 +51,7 @@ class AuthRepositoryImpl implements AuthRepository {
       role: AppConstants.roleCustomer,
       isActive: true,
       isBlocked: false,
+      isEmailVerified: firebaseUser.emailVerified,
     );
   }
 
@@ -89,6 +91,52 @@ class AuthRepositoryImpl implements AuthRepository {
       (failure) => Left(failure),
       (credential) async => _handleSignInCredential(credential),
     );
+  }
+
+  // ─── Email Authentication ─────────────────────────────────────────
+
+  @override
+  Future<Either<AuthFailure, UserEntity>> registerWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    AppLogger.info('AuthRepository: registering with email', tag: _tag);
+    final result = await _authService.registerWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+
+    return result.fold(
+      (failure) => Left(failure),
+      (credential) async => _handleSignInCredential(credential),
+    );
+  }
+
+  @override
+  Future<Either<AuthFailure, UserEntity>> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    AppLogger.info('AuthRepository: signing in with email', tag: _tag);
+    final result = await _authService.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+
+    return result.fold(
+      (failure) => Left(failure),
+      (credential) async => _handleSignInCredential(credential),
+    );
+  }
+
+  @override
+  Future<Either<AuthFailure, void>> sendPasswordResetEmail(String email) async {
+    return _authService.sendPasswordResetEmail(email);
+  }
+
+  @override
+  Future<Either<AuthFailure, void>> sendEmailVerification() async {
+    return _authService.sendEmailVerification();
   }
 
   // ─── Session ──────────────────────────────────────────────────────
@@ -131,10 +179,12 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final updateData = <String, dynamic>{
         'updatedAt': FirestoreService.serverTimestamp,
-        'name': ?name,
-        'email': ?email,
-        'photoUrl': ?photoUrl,
       };
+      if (name != null) updateData['name'] = name;
+      if (email != null) updateData['email'] = email;
+      if (photoUrl != null) {
+        updateData['photoUrl'] = photoUrl.isEmpty ? FieldValue.delete() : photoUrl;
+      }
 
       final result = await _firestoreService.updateDocument(
         collection: AppConstants.usersCollection,
@@ -214,7 +264,9 @@ class AuthRepositoryImpl implements AuthRepository {
               docId: firebaseUser.uid,
               fields: UserModel.lastLoginUpdate(),
             );
-            return UserModel.fromMap(firebaseUser.uid, data).toEntity();
+            return UserModel.fromMap(firebaseUser.uid, data).toEntity().copyWith(
+                  isEmailVerified: firebaseUser.emailVerified,
+                );
           } else {
             // First-time user — create document
             return _createNewUserDocument(firebaseUser);
@@ -254,7 +306,9 @@ class AuthRepositoryImpl implements AuthRepository {
       },
       (_) {
         AppLogger.info('New user doc created: ${firebaseUser.uid}', tag: _tag);
-        return newUser.toEntity();
+        return newUser.toEntity().copyWith(
+              isEmailVerified: firebaseUser.emailVerified,
+            );
       },
     );
   }

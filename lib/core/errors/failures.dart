@@ -145,3 +145,18 @@ class StorageFailure extends Failure {
         code: 'file-too-large',
       );
 }
+
+/// Local Cache / SharedPreferences failures
+class CacheFailure extends Failure {
+  const CacheFailure({required super.message, super.code});
+
+  factory CacheFailure.readError() => const CacheFailure(
+        message: 'فشل قراءة البيانات المخزنة محلياً.',
+        code: 'cache-read-error',
+      );
+
+  factory CacheFailure.writeError() => const CacheFailure(
+        message: 'فشل حفظ البيانات محلياً.',
+        code: 'cache-write-error',
+      );
+}

@@ -21,9 +21,12 @@ class AddressEntity extends Equatable {
     this.apartment,
     required this.latitude,
     required this.longitude,
+    this.country,
     this.city,
     this.area,
+    this.street,
     this.landmark,
+    this.formattedAddress,
     required this.isDefault,
     this.instructions,
     this.createdAt,
@@ -60,14 +63,23 @@ class AddressEntity extends Equatable {
   /// GPS longitude (WGS-84).
   final double longitude;
 
+  /// Country name (e.g. "مصر").
+  final String? country;
+
   /// City name from reverse geocoding (e.g. "القاهرة").
   final String? city;
 
   /// Sub-area or neighbourhood (e.g. "المعادي", "مدينة نصر").
   final String? area;
 
+  /// Street name or identifier.
+  final String? street;
+
   /// Nearby landmark to help driver locate the address.
   final String? landmark;
+
+  /// Full reverse-geocoded string as fallback or primary display.
+  final String? formattedAddress;
 
   /// Whether this is the user's active default address.
   final bool isDefault;
@@ -88,9 +100,22 @@ class AddressEntity extends Equatable {
 
   /// Human-readable full address combining all available components.
   String get fullAddress {
+    if (formattedAddress != null && formattedAddress!.isNotEmpty) {
+      // Add sub-details if they exist
+      final extras = <String>[];
+      if (buildingNumber != null && buildingNumber!.isNotEmpty) extras.add('مبنى $buildingNumber');
+      if (floor != null && floor!.isNotEmpty) extras.add('طابق $floor');
+      if (apartment != null && apartment!.isNotEmpty) extras.add('شقة $apartment');
+      if (extras.isEmpty) return formattedAddress!;
+      return '$formattedAddress، ${extras.join('، ')}';
+    }
+
     final parts = <String>[addressLine1];
     if (addressLine2 != null && addressLine2!.isNotEmpty) {
       parts.add(addressLine2!);
+    }
+    if (street != null && street!.isNotEmpty && street != addressLine1) {
+      parts.add(street!);
     }
     if (buildingNumber != null && buildingNumber!.isNotEmpty) {
       parts.add('مبنى $buildingNumber');
@@ -107,11 +132,14 @@ class AddressEntity extends Equatable {
     if (city != null && city!.isNotEmpty) {
       parts.add(city!);
     }
+    if (country != null && country!.isNotEmpty) {
+      parts.add(country!);
+    }
     return parts.join('، ');
   }
 
   /// Short one-line summary shown in compact list tiles.
-  String get summary => '$label — $addressLine1';
+  String get summary => '$label — ${formattedAddress ?? addressLine1}';
 
   /// Display string for city/area context line.
   String get locationLine {
@@ -135,9 +163,12 @@ class AddressEntity extends Equatable {
         apartment,
         latitude,
         longitude,
+        country,
         city,
         area,
+        street,
         landmark,
+        formattedAddress,
         isDefault,
         instructions,
         createdAt,
@@ -157,9 +188,12 @@ class AddressEntity extends Equatable {
     String? apartment,
     double? latitude,
     double? longitude,
+    String? country,
     String? city,
     String? area,
+    String? street,
     String? landmark,
+    String? formattedAddress,
     bool? isDefault,
     String? instructions,
     DateTime? createdAt,
@@ -176,9 +210,12 @@ class AddressEntity extends Equatable {
       apartment: apartment ?? this.apartment,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
+      country: country ?? this.country,
       city: city ?? this.city,
       area: area ?? this.area,
+      street: street ?? this.street,
       landmark: landmark ?? this.landmark,
+      formattedAddress: formattedAddress ?? this.formattedAddress,
       isDefault: isDefault ?? this.isDefault,
       instructions: instructions ?? this.instructions,
       createdAt: createdAt ?? this.createdAt,

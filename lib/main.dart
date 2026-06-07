@@ -7,6 +7,8 @@ import 'core/env/app_env.dart';
 import 'core/logger/app_logger.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'package:flutter/foundation.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'core/theme/app_colors.dart';
 import 'data/services/firebase_service.dart';
 import 'presentation/providers/address_provider.dart';
@@ -14,6 +16,10 @@ import 'presentation/providers/auth_provider.dart';
 import 'presentation/providers/category_provider.dart';
 import 'presentation/providers/restaurant_provider.dart';
 import 'presentation/providers/menu_provider.dart';
+import 'presentation/providers/profile_provider.dart';
+import 'presentation/providers/cart_provider.dart';
+import 'presentation/providers/order_provider.dart';
+import 'presentation/widgets/common/offline_banner.dart';
 
 /// App entry point.
 ///
@@ -54,6 +60,17 @@ void main() async {
   // ── 3. Firebase ───────────────────────────────────────────────────
   await FirebaseService.initialize();
   AppLogger.info('Firebase initialized.', tag: 'Main');
+
+  if (AppEnv.enableCrashlytics) {
+    FlutterError.onError = (errorDetails) {
+      FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
+    };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+    AppLogger.info('Crashlytics handlers attached.', tag: 'Main');
+  }
 
   // ── 4. Dependency Injection ───────────────────────────────────────
   await setupServiceLocator();
@@ -112,6 +129,15 @@ class _TalabatkAppState extends State<TalabatkApp> {
         ChangeNotifierProvider<MenuProvider>(
           create: (_) => sl<MenuProvider>(),
         ),
+        ChangeNotifierProvider<ProfileProvider>(
+          create: (_) => sl<ProfileProvider>(),
+        ),
+        ChangeNotifierProvider<CartProvider>(
+          create: (_) => sl<CartProvider>()..loadCart(),
+        ),
+        ChangeNotifierProvider<OrderProvider>(
+          create: (_) => sl<OrderProvider>(),
+        ),
       ],
       child: _AppView(appRouter: widget.appRouter),
     );
@@ -149,6 +175,13 @@ class _AppView extends StatelessWidget {
 
       // ── Router ──────────────────────────────────────────────────
       routerConfig: appRouter.router,
+
+      // ── Builder ─────────────────────────────────────────────────
+      builder: (context, child) {
+        return OfflineBanner(
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }

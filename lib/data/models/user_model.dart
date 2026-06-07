@@ -17,6 +17,7 @@ class UserModel extends UserEntity {
     required super.role,
     required super.isActive,
     required super.isBlocked,
+    super.isEmailVerified = false,
     super.createdAt,
     super.updatedAt,
     super.lastLogin,
@@ -42,6 +43,7 @@ class UserModel extends UserEntity {
       role: data['role'] as String? ?? AppConstants.roleCustomer,
       isActive: data['isActive'] as bool? ?? true,
       isBlocked: data['isBlocked'] as bool? ?? false,
+      isEmailVerified: false, // Populated by AuthRepositoryImpl
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
       lastLogin: (data['lastLogin'] as Timestamp?)?.toDate(),
@@ -60,6 +62,7 @@ class UserModel extends UserEntity {
       role: data['role'] as String? ?? AppConstants.roleCustomer,
       isActive: data['isActive'] as bool? ?? true,
       isBlocked: data['isBlocked'] as bool? ?? false,
+      isEmailVerified: false, // Populated by AuthRepositoryImpl
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
       lastLogin: (data['lastLogin'] as Timestamp?)?.toDate(),
@@ -85,6 +88,7 @@ class UserModel extends UserEntity {
       role: role,
       isActive: true,
       isBlocked: false,
+      isEmailVerified: false,
     );
   }
 
@@ -92,16 +96,17 @@ class UserModel extends UserEntity {
 
   /// Serialize to Firestore-compatible map (for create/update operations).
   Map<String, dynamic> toFirestore() {
-    return {
+    final data = <String, dynamic>{
       'uid': uid,
-      if (name != null) 'name': name,
-      if (phone != null) 'phone': phone,
-      if (email != null) 'email': email,
-      if (photoUrl != null) 'photoUrl': photoUrl,
       'role': role,
       'isActive': isActive,
       'isBlocked': isBlocked,
     };
+    if (name != null) data['name'] = name;
+    if (phone != null) data['phone'] = phone;
+    if (email != null) data['email'] = email;
+    if (photoUrl != null) data['photoUrl'] = photoUrl;
+    return data;
   }
 
   /// Serialize for a new user document (includes server timestamps).
@@ -121,12 +126,15 @@ class UserModel extends UserEntity {
       };
 
   /// Fields to update when profile is completed.
-  Map<String, dynamic> toProfileUpdateFirestore() => {
-        if (name != null) 'name': name,
-        if (email != null) 'email': email,
-        if (photoUrl != null) 'photoUrl': photoUrl,
-        'updatedAt': FieldValue.serverTimestamp(),
-      };
+  Map<String, dynamic> toProfileUpdateFirestore() {
+    final data = <String, dynamic>{
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    if (name != null) data['name'] = name;
+    if (email != null) data['email'] = email;
+    if (photoUrl != null) data['photoUrl'] = photoUrl;
+    return data;
+  }
 
   // ─── Convert to Domain Entity ─────────────────────────────────────
 
@@ -140,6 +148,7 @@ class UserModel extends UserEntity {
         role: role,
         isActive: isActive,
         isBlocked: isBlocked,
+        isEmailVerified: isEmailVerified,
         createdAt: createdAt,
         updatedAt: updatedAt,
         lastLogin: lastLogin,
@@ -156,6 +165,7 @@ class UserModel extends UserEntity {
     String? role,
     bool? isActive,
     bool? isBlocked,
+    bool? isEmailVerified,
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? lastLogin,
@@ -170,6 +180,7 @@ class UserModel extends UserEntity {
       role: role ?? this.role,
       isActive: isActive ?? this.isActive,
       isBlocked: isBlocked ?? this.isBlocked,
+      isEmailVerified: isEmailVerified ?? this.isEmailVerified,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       lastLogin: lastLogin ?? this.lastLogin,

@@ -41,6 +41,9 @@ class _AddAddressScreenState extends State<AddAddressScreen>
 
   double? _latitude;
   double? _longitude;
+  String? _formattedAddress;
+  String? _country;
+  String? _street;
   bool _isDefault = false;
 
   late final AnimationController _entryCtrl;
@@ -89,7 +92,11 @@ class _AddAddressScreenState extends State<AddAddressScreen>
       setState(() {
         _latitude = result.latitude;
         _longitude = result.longitude;
-        _addressLine1Ctrl.text = result.addressLine1;
+        _formattedAddress = result.formattedAddress;
+        _country = result.country;
+        _street = result.street;
+        _addressLine1Ctrl.text = result.formattedAddress;
+        if (result.building != null) _buildingCtrl.text = result.building!;
         if (result.area != null) _areaCtrl.text = result.area!;
         if (result.city != null) _cityCtrl.text = result.city!;
       });
@@ -125,11 +132,14 @@ class _AddAddressScreenState extends State<AddAddressScreen>
           : _apartmentCtrl.text.trim(),
       latitude: _latitude!,
       longitude: _longitude!,
+      country: _country,
       city: _cityCtrl.text.trim().isEmpty ? null : _cityCtrl.text.trim(),
       area: _areaCtrl.text.trim().isEmpty ? null : _areaCtrl.text.trim(),
+      street: _street,
       landmark: _landmarkCtrl.text.trim().isEmpty
           ? null
           : _landmarkCtrl.text.trim(),
+      formattedAddress: _formattedAddress,
       isDefault: _isDefault,
       instructions: _instructionsCtrl.text.trim().isEmpty
           ? null

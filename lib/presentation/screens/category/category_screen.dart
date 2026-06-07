@@ -7,6 +7,7 @@ import 'package:talabatk/presentation/providers/category_provider.dart';
 import 'package:talabatk/presentation/providers/restaurant_provider.dart';
 import 'package:talabatk/presentation/providers/restaurant_state.dart';
 import 'package:talabatk/presentation/widgets/restaurant/restaurant_card.dart';
+import 'package:talabatk/presentation/widgets/common/empty_state.dart';
 
 /// Category-filtered restaurant list screen.
 ///
@@ -80,24 +81,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
           final list = provider.restaurants;
 
           if (list.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.storefront_outlined,
-                    color: AppColors.textTertiary,
-                    size: 48,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'لا توجد مطاعم في هذا الصنف',
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
-                  ),
-                ],
-              ),
+            return const EmptyState(
+              icon: Icons.storefront_outlined,
+              title: 'لا توجد مطاعم',
+              message: 'لا توجد مطاعم في هذا الصنف حالياً',
             );
           }
 

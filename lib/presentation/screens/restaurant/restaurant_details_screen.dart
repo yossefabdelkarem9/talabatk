@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:talabatk/core/theme/app_colors.dart';
 import 'package:talabatk/core/theme/app_typography.dart';
 import 'package:talabatk/presentation/providers/menu_provider.dart';
 import 'package:talabatk/presentation/providers/menu_state.dart';
-import 'package:talabatk/presentation/providers/restaurant_provider.dart';
 import 'package:talabatk/presentation/providers/restaurant_state.dart';
+import 'package:talabatk/presentation/providers/restaurant_provider.dart';
+import 'package:talabatk/presentation/providers/cart_provider.dart';
+import 'package:talabatk/domain/entities/cart_item_entity.dart';
 import 'package:talabatk/domain/entities/menu_item_entity.dart';
 import 'package:talabatk/domain/entities/restaurant_entity.dart';
+import 'package:talabatk/presentation/widgets/restaurant/menu_item_skeleton.dart';
+import 'package:talabatk/presentation/widgets/common/empty_state.dart';
+import 'package:talabatk/presentation/widgets/common/error_state.dart';
 
 /// Restaurant detail screen with sliver app bar, menu sections, and add-to-cart.
 ///
@@ -75,7 +81,7 @@ class _RestaurantDetailsScreenState
       slivers: [
         _buildSliverAppBar(restaurant),
         SliverToBoxAdapter(child: _buildRestaurantInfo(restaurant)),
-        SliverToBoxAdapter(child: _buildMenuSection()),
+        SliverToBoxAdapter(child: _buildMenuSection(restaurant)),
         const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
       ],
     );
@@ -109,10 +115,13 @@ class _RestaurantDetailsScreenState
           children: [
             // Cover image
             restaurant.coverImageUrl != null
-                ? Image.network(
-                    restaurant.coverImageUrl!,
+                ? CachedNetworkImage(
+                    imageUrl: restaurant.coverImageUrl!,
                     fit: BoxFit.cover,
-                    errorBuilder: (ctx, e, s) => Container(
+                    errorWidget: (ctx, url, error) => Container(
+                      color: AppColors.surfaceElevated,
+                    ),
+                    placeholder: (context, url) => Container(
                       color: AppColors.surfaceElevated,
                     ),
                   )
@@ -158,7 +167,11 @@ class _RestaurantDetailsScreenState
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(13),
                   child: restaurant.logoUrl.isNotEmpty
-                      ? Image.network(restaurant.logoUrl, fit: BoxFit.cover)
+                      ? CachedNetworkImage(
+                          imageUrl: restaurant.logoUrl,
+                          fit: BoxFit.cover,
+                          errorWidget: (ctx, url, error) => const Icon(Icons.store_rounded, color: AppColors.textTertiary),
+                        )
                       : const Icon(Icons.store_rounded,
                           color: AppColors.textTertiary),
                 ),
@@ -220,45 +233,32 @@ class _RestaurantDetailsScreenState
 
   // ─── Menu Section ─────────────────────────────────────────────────────
 
-  Widget _buildMenuSection() {
+  Widget _buildMenuSection(RestaurantEntity restaurant) {
     return Consumer<MenuProvider>(
       builder: (context, provider, _) {
         final state = provider.state;
         if (state is MenuLoading) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 48),
-            child: Center(
-              child: CircularProgressIndicator(color: AppColors.electricBlue),
-            ),
+          return ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            itemCount: 4,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (_, _) => const MenuItemSkeleton(),
           );
         }
         if (state is MenuError) {
-          return Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              state.message,
-              style: AppTypography.bodyMedium
-                  .copyWith(color: AppColors.textTertiary),
-              textAlign: TextAlign.center,
-            ),
+          return ErrorState(
+            message: state.message,
+            onRetry: () => provider.loadMenu(restaurant.id),
           );
         }
         final grouped = provider.groupedByCategory;
         if (grouped.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 48),
-            child: Column(
-              children: [
-                const Icon(Icons.restaurant_menu_rounded,
-                    color: AppColors.textTertiary, size: 48),
-                const SizedBox(height: 12),
-                Text(
-                  'لا توجد عناصر في القائمة بعد',
-                  style: AppTypography.bodyMedium
-                      .copyWith(color: AppColors.textTertiary),
-                ),
-              ],
-            ),
+          return const EmptyState(
+            icon: Icons.restaurant_menu_rounded,
+            title: 'قائمة الطعام فارغة',
+            message: 'لا توجد عناصر في القائمة بعد',
           );
         }
         return Column(
@@ -267,6 +267,7 @@ class _RestaurantDetailsScreenState
             return _MenuSection(
               categoryId: entry.key,
               items: entry.value,
+              restaurant: restaurant,
               onAddToCart: _handleAddToCart,
             );
           }).toList(),
@@ -275,21 +276,49 @@ class _RestaurantDetailsScreenState
     );
   }
 
-  void _handleAddToCart(MenuItemEntity item) {
-    // Module 9 — Cart implementation
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '${item.name} سيُضاف للسلة في الإصدار القادم 🛒',
-          style: const TextStyle(fontFamily: 'Cairo'),
+  Future<void> _handleAddToCart(MenuItemEntity item, RestaurantEntity restaurant) async {
+    final cartProvider = context.read<CartProvider>();
+    
+    if (!cartProvider.canAddItem(restaurant.id)) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text('تنبيه', style: AppTypography.titleLarge),
+          content: Text(
+            'لديك عناصر من مطعم آخر. هل تريد تفريغ السلة وإضافة هذا المنتج؟',
+            style: AppTypography.bodyMedium,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('إلغاء', style: AppTypography.bodyMedium.copyWith(color: AppColors.textTertiary)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text('تفريغ وإضافة', style: AppTypography.bodyMedium.copyWith(color: AppColors.error)),
+            ),
+          ],
         ),
-        backgroundColor: AppColors.electricBlue,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
+      );
+
+      if (confirm != true) return;
+      await cartProvider.clearCart();
+    }
+
+    final cartItem = CartItemEntity(
+      menuItemId: item.id,
+      restaurantId: restaurant.id,
+      name: item.name,
+      imageUrl: item.imageUrl,
+      unitPrice: item.effectivePrice,
+      quantity: 1,
+    );
+
+    await cartProvider.addItem(
+      item: cartItem,
+      restaurantName: restaurant.name,
+      restaurantImage: restaurant.logoUrl.isNotEmpty ? restaurant.logoUrl : null,
     );
   }
 
@@ -314,12 +343,14 @@ class _MenuSection extends StatelessWidget {
   const _MenuSection({
     required this.categoryId,
     required this.items,
+    required this.restaurant,
     required this.onAddToCart,
   });
 
   final String categoryId;
   final List<MenuItemEntity> items;
-  final void Function(MenuItemEntity) onAddToCart;
+  final RestaurantEntity restaurant;
+  final void Function(MenuItemEntity, RestaurantEntity) onAddToCart;
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +365,7 @@ class _MenuSection extends StatelessWidget {
             style: AppTypography.titleMedium,
           ),
         ),
-        ...items.map((item) => _MenuItem(item: item, onAdd: onAddToCart)),
+        ...items.map((item) => _MenuItem(item: item, restaurant: restaurant, onAdd: onAddToCart)),
       ],
     );
   }
@@ -343,10 +374,11 @@ class _MenuSection extends StatelessWidget {
 // ─── Menu Item Row ─────────────────────────────────────────────────────
 
 class _MenuItem extends StatelessWidget {
-  const _MenuItem({required this.item, required this.onAdd});
+  const _MenuItem({required this.item, required this.restaurant, required this.onAdd});
 
   final MenuItemEntity item;
-  final void Function(MenuItemEntity) onAdd;
+  final RestaurantEntity restaurant;
+  final void Function(MenuItemEntity, RestaurantEntity) onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -364,12 +396,13 @@ class _MenuItem extends StatelessWidget {
           if (item.imageUrl != null)
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                item.imageUrl!,
+              child: CachedNetworkImage(
+                imageUrl: item.imageUrl!,
                 width: 72,
                 height: 72,
                 fit: BoxFit.cover,
-                errorBuilder: (ctx, e, s) => const SizedBox.shrink(),
+                errorWidget: (ctx, url, error) => const SizedBox.shrink(),
+                placeholder: (context, url) => Container(width: 72, height: 72, color: AppColors.surfaceElevated),
               ),
             ),
           if (item.imageUrl != null) const SizedBox(width: 12),
@@ -430,23 +463,68 @@ class _MenuItem extends StatelessWidget {
               ],
             ),
           ),
-          // Add button
+          // Add button / Quantity controls
           if (item.isAvailable)
-            GestureDetector(
-              onTap: () => onAdd(item),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.electricBlue,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.add_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
+            Consumer<CartProvider>(
+              builder: (context, cartProvider, _) {
+                final qty = cartProvider.getQuantity(item.id);
+                if (qty > 0) {
+                  return Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () => cartProvider.decreaseQuantity(item.id),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.electricBlue),
+                          ),
+                          child: const Icon(Icons.remove_rounded, color: AppColors.electricBlue, size: 20),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 32,
+                        child: Text(
+                          '$qty',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.titleMedium,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => cartProvider.increaseQuantity(item.id),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: AppColors.electricBlue,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+                
+                return GestureDetector(
+                  onTap: () => onAdd(item, restaurant),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.electricBlue,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                );
+              },
             )
           else
             Container(

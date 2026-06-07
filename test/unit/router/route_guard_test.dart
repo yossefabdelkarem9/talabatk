@@ -43,6 +43,7 @@ void main() {
     role: 'customer',
     isActive: true,
     isBlocked: false,
+    isEmailVerified: true,
     createdAt: DateTime(2025),
     lastLogin: DateTime(2025),
   );
@@ -56,6 +57,7 @@ void main() {
     role: 'customer',
     isActive: true,
     isBlocked: false,
+    isEmailVerified: true,
     createdAt: DateTime(2025),
     lastLogin: DateTime(2025),
   );

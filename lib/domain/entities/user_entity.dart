@@ -12,6 +12,7 @@ class UserEntity extends Equatable {
     required this.role,
     required this.isActive,
     required this.isBlocked,
+    required this.isEmailVerified,
     this.createdAt,
     this.updatedAt,
     this.lastLogin,
@@ -25,6 +26,7 @@ class UserEntity extends Equatable {
   final String role;
   final bool isActive;
   final bool isBlocked;
+  final bool isEmailVerified;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final DateTime? lastLogin;
@@ -34,6 +36,9 @@ class UserEntity extends Equatable {
   /// True if the user has completed their profile (name is required).
   bool get isProfileComplete =>
       name != null && name!.trim().length >= 2;
+
+  /// True if the user registered with email but hasn't verified it yet.
+  bool get needsEmailVerification => email != null && email!.isNotEmpty && !isEmailVerified;
 
   /// True if the user account is accessible (active and not blocked).
   bool get canAccess => isActive && !isBlocked;
@@ -75,6 +80,7 @@ class UserEntity extends Equatable {
         role,
         isActive,
         isBlocked,
+        isEmailVerified,
         createdAt,
         updatedAt,
         lastLogin,
@@ -90,6 +96,7 @@ class UserEntity extends Equatable {
     String? role,
     bool? isActive,
     bool? isBlocked,
+    bool? isEmailVerified,
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? lastLogin,
@@ -103,6 +110,7 @@ class UserEntity extends Equatable {
       role: role ?? this.role,
       isActive: isActive ?? this.isActive,
       isBlocked: isBlocked ?? this.isBlocked,
+      isEmailVerified: isEmailVerified ?? this.isEmailVerified,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       lastLogin: lastLogin ?? this.lastLogin,

@@ -35,6 +35,13 @@ class AnalyticsEvents {
   static const String authError = 'auth_error';
   static const String firestoreError = 'firestore_error';
   static const String locationError = 'location_error';
+
+  // E-commerce
+  static const String search = 'search';
+  static const String viewRestaurant = 'view_restaurant';
+  static const String addToCart = 'add_to_cart';
+  static const String beginCheckout = 'begin_checkout';
+  static const String orderCreated = 'order_created';
 }
 
 /// Wrapper around [FirebaseAnalytics] with environment-aware logging.
@@ -151,6 +158,59 @@ class AnalyticsService {
 
   Future<void> logMapPickerOpened() async {
     await _logEvent(AnalyticsEvents.mapPickerOpened);
+  }
+
+  // ─── E-commerce Events ───────────────────────────────────────────────
+
+  Future<void> logSearch({required String searchTerm}) async {
+    await _logEvent(AnalyticsEvents.search, parameters: {'search_term': searchTerm});
+  }
+
+  Future<void> logRestaurantView({required String restaurantId, required String restaurantName}) async {
+    await _logEvent(AnalyticsEvents.viewRestaurant, parameters: {
+      'restaurant_id': restaurantId,
+      'restaurant_name': restaurantName,
+    });
+  }
+
+  Future<void> logAddToCart({
+    required String itemId,
+    required String itemName,
+    required double price,
+    required int quantity,
+  }) async {
+    if (!AppEnv.enableAnalytics) return;
+    try {
+      await _analytics.logAddToCart(
+        items: [
+          AnalyticsEventItem(
+            itemId: itemId,
+            itemName: itemName,
+            price: price,
+            quantity: quantity,
+          ),
+        ],
+      );
+    } catch (e) {
+      AppLogger.warning('Analytics logAddToCart failed', tag: _tag);
+    }
+  }
+
+  Future<void> logCheckoutStarted({required double value}) async {
+    if (!AppEnv.enableAnalytics) return;
+    try {
+      await _analytics.logBeginCheckout(value: value, currency: 'EGP');
+    } catch (e) {
+      AppLogger.warning('Analytics logCheckoutStarted failed', tag: _tag);
+    }
+  }
+
+  Future<void> logOrderCreated({required String orderId, required double value}) async {
+    await _logEvent(AnalyticsEvents.orderCreated, parameters: {
+      'order_id': orderId,
+      'value': value,
+      'currency': 'EGP',
+    });
   }
 
   // ─── Error Events ─────────────────────────────────────────────────

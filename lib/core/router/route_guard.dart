@@ -60,7 +60,7 @@ class RouteGuard {
 
       // ── Authenticated ────────────────────────────────────────────────
       AuthAuthenticated(user: final user) =>
-        _handleAuthenticated(location, user.isProfileComplete),
+        _handleAuthenticated(location, user.isProfileComplete, user.needsEmailVerification),
 
       // ── Error ────────────────────────────────────────────────────────
       AuthError() => _isAuthRoute(location) ? null : RouteConstants.login,
@@ -86,12 +86,17 @@ class RouteGuard {
   }
 
   static String? _handleAuthenticated(
-      String location, bool isProfileComplete) {
+      String location, bool isProfileComplete, bool needsEmailVerification) {
+    if (needsEmailVerification) {
+      if (location == RouteConstants.verifyEmail) return null;
+      return RouteConstants.verifyEmail;
+    }
+    
     if (!isProfileComplete) {
       if (location == RouteConstants.profileCompletion) return null;
       return RouteConstants.profileCompletion;
     }
-    // Profile complete — evict all pre-home routes
+    // Profile complete and verified — evict all pre-home routes
     if (_isPreHomeRoute(location)) return RouteConstants.home;
     return null;
   }
@@ -103,6 +108,10 @@ class RouteGuard {
         RouteConstants.login,
         RouteConstants.phoneInput,
         RouteConstants.otp,
+        RouteConstants.emailLogin,
+        RouteConstants.emailRegister,
+        RouteConstants.forgotPassword,
+        RouteConstants.verifyEmail,
       }.contains(location);
 
   /// Routes that authenticated users with complete profiles must leave.
@@ -112,6 +121,10 @@ class RouteGuard {
         RouteConstants.login,
         RouteConstants.phoneInput,
         RouteConstants.otp,
+        RouteConstants.emailLogin,
+        RouteConstants.emailRegister,
+        RouteConstants.forgotPassword,
+        RouteConstants.verifyEmail,
         RouteConstants.profileCompletion,
       }.contains(location);
 }

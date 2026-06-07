@@ -14,6 +14,10 @@ class RouteConstants {
   static const String login = '/auth/login';
   static const String phoneInput = '/auth/phone';
   static const String otp = '/auth/otp';
+  static const String emailLogin = '/auth/email-login';
+  static const String emailRegister = '/auth/email-register';
+  static const String forgotPassword = '/auth/forgot-password';
+  static const String verifyEmail = '/auth/verify-email';
   static const String profileCompletion = '/auth/profile-completion';
 
   // ─── Main App ─────────────────────────────────────────────────────
@@ -27,6 +31,12 @@ class RouteConstants {
   static const String editAddress = '/addresses/edit';
   static const String mapPicker = '/addresses/map-picker';
 
+  // ─── Cart Module ──────────────────────────────────────────────────
+  static const String cart = '/cart';
+  static const String checkout = '/checkout';
+  static const String orderSuccess = '/order-success';
+  static const String orderDetails = '/orders/:id';
+
   // ─── Module 8 — Restaurants & Search ─────────────────────────────
   static const String restaurants = '/restaurants';
   static const String restaurantDetail = '/restaurants/:id';
@@ -39,6 +49,10 @@ class RouteConstants {
   static const String nameLogin = 'login';
   static const String namePhoneInput = 'phone-input';
   static const String nameOtp = 'otp';
+  static const String nameEmailLogin = 'email-login';
+  static const String nameEmailRegister = 'email-register';
+  static const String nameForgotPassword = 'forgot-password';
+  static const String nameVerifyEmail = 'verify-email';
   static const String nameProfileCompletion = 'profile-completion';
   static const String nameHome = 'home';
   static const String nameOrders = 'orders';
@@ -51,4 +65,8 @@ class RouteConstants {
   static const String nameRestaurantDetail = 'restaurant-detail';
   static const String nameSearch = 'search';
   static const String nameCategoryRestaurants = 'category-restaurants';
+  static const String nameCart = 'cart';
+  static const String nameCheckout = 'checkout';
+  static const String nameOrderSuccess = 'order-success';
+  static const String nameOrderDetails = 'order-details';
 }

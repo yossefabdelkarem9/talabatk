@@ -8,6 +8,8 @@ import 'package:talabatk/domain/entities/address_entity.dart';
 import 'package:talabatk/presentation/providers/address_provider.dart';
 import 'package:talabatk/presentation/providers/address_state.dart';
 import 'package:talabatk/presentation/providers/auth_provider.dart';
+import 'package:talabatk/presentation/widgets/common/empty_state.dart';
+import 'package:talabatk/presentation/widgets/common/error_state.dart';
 
 /// Address list screen — the main address management hub.
 ///
@@ -202,75 +204,20 @@ class _AddressesScreenState extends State<AddressesScreen>
   }
 
   Widget _buildEmpty(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              gradient: AppColors.primaryGradient,
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: const Icon(Icons.location_off_rounded,
-                color: Colors.white, size: 48),
-          ),
-          const SizedBox(height: 24),
-          Text('لا توجد عناوين محفوظة',
-              style: AppTypography.headlineSmall),
-          const SizedBox(height: 8),
-          Text(
-            'أضف عنواناً للبدء في الطلب',
-            style: AppTypography.bodyMedium
-                .copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 32),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.electricBlue,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 28, vertical: 14),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-            ),
-            icon: const Icon(Icons.add_location_alt_rounded),
-            label: Text('إضافة عنوان', style: AppTypography.buttonMedium),
-            onPressed: () => context.push(RouteConstants.addAddress),
-          ),
-        ],
-      ),
+    return EmptyState(
+      icon: Icons.location_off_rounded,
+      title: 'لا توجد عناوين محفوظة',
+      message: 'أضف عنواناً للبدء في الطلب',
+      actionLabel: 'إضافة عنوان',
+      onAction: () => context.push(RouteConstants.addAddress),
     );
   }
 
   Widget _buildError(
       BuildContext ctx, String message, VoidCallback onRetry) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline_rounded,
-                color: AppColors.error, size: 64),
-            const SizedBox(height: 16),
-            Text(message,
-                style: AppTypography.bodyMedium, textAlign: TextAlign.center),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.electricBlue,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: onRetry,
-              child: Text('إعادة المحاولة',
-                  style: AppTypography.buttonMedium),
-            ),
-          ],
-        ),
-      ),
+    return ErrorState(
+      message: message,
+      onRetry: onRetry,
     );
   }
 

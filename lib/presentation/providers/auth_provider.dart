@@ -10,6 +10,11 @@ import '../../domain/usecases/auth/sign_in_with_google_usecase.dart';
 import '../../domain/usecases/auth/sign_out_usecase.dart';
 import '../../domain/usecases/auth/get_current_user_usecase.dart';
 import '../../domain/usecases/auth/update_profile_usecase.dart';
+import '../../domain/usecases/auth/register_with_email_usecase.dart';
+import '../../domain/usecases/auth/sign_in_with_email_usecase.dart';
+import '../../domain/usecases/auth/send_password_reset_usecase.dart';
+import '../../domain/usecases/auth/send_email_verification_usecase.dart';
+import '../../domain/usecases/auth/delete_account_usecase.dart';
 import 'auth_state.dart';
 
 /// Authentication state controller using [ChangeNotifier] + Provider pattern.
@@ -31,6 +36,11 @@ class AuthProvider extends ChangeNotifier {
     required RestoreSessionUseCase restoreSession,
     required StreamAuthStateUseCase streamAuthState,
     required UpdateProfileUseCase updateProfile,
+    required RegisterWithEmailUseCase registerWithEmail,
+    required SignInWithEmailUseCase signInWithEmail,
+    required SendPasswordResetUseCase sendPasswordReset,
+    required SendEmailVerificationUseCase sendEmailVerification,
+    required DeleteAccountUseCase deleteAccount,
   })  : _verifyPhoneNumber = verifyPhoneNumber,
         _verifyOtp = verifyOtp,
         _signInWithGoogle = signInWithGoogle,
@@ -38,7 +48,12 @@ class AuthProvider extends ChangeNotifier {
         _getCurrentUser = getCurrentUser,
         _restoreSession = restoreSession,
         _streamAuthState = streamAuthState,
-        _updateProfile = updateProfile;
+        _updateProfile = updateProfile,
+        _registerWithEmail = registerWithEmail,
+        _signInWithEmail = signInWithEmail,
+        _sendPasswordReset = sendPasswordReset,
+        _sendEmailVerification = sendEmailVerification,
+        _deleteAccount = deleteAccount;
 
   // ─── Use Cases ────────────────────────────────────────────────────
   final VerifyPhoneNumberUseCase _verifyPhoneNumber;
@@ -49,6 +64,11 @@ class AuthProvider extends ChangeNotifier {
   final RestoreSessionUseCase _restoreSession;
   final StreamAuthStateUseCase _streamAuthState;
   final UpdateProfileUseCase _updateProfile;
+  final RegisterWithEmailUseCase _registerWithEmail;
+  final SignInWithEmailUseCase _signInWithEmail;
+  final SendPasswordResetUseCase _sendPasswordReset;
+  final SendEmailVerificationUseCase _sendEmailVerification;
+  final DeleteAccountUseCase _deleteAccount;
 
   static const String _tag = 'AuthProvider';
 
@@ -238,7 +258,97 @@ class AuthProvider extends ChangeNotifier {
     );
   }
 
-  // ─── Sign Out ─────────────────────────────────────────────────────
+  // ─── Email Authentication ─────────────────────────────────────────
+
+  /// Register with email and password.
+  ///
+  /// Transitions: Loading → Authenticated | Error
+  Future<void> registerWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    AppLogger.info('Registering with email...', tag: _tag);
+    _emit(const AuthLoading());
+
+    final result = await _registerWithEmail(email: email, password: password);
+
+    result.fold(
+      (failure) {
+        AppLogger.error('Email registration failed: ${failure.message}', tag: _tag);
+        _emit(AuthError(failure: failure));
+      },
+      (user) {
+        AppLogger.info('Email registration successful: ${user.uid}', tag: _tag);
+        _emit(AuthAuthenticated(user: user));
+      },
+    );
+  }
+
+  /// Sign in with email and password.
+  ///
+  /// Transitions: Loading → Authenticated | Error
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    AppLogger.info('Signing in with email...', tag: _tag);
+    _emit(const AuthLoading());
+
+    final result = await _signInWithEmail(email: email, password: password);
+
+    result.fold(
+      (failure) {
+        AppLogger.error('Email sign in failed: ${failure.message}', tag: _tag);
+        _emit(AuthError(failure: failure));
+      },
+      (user) {
+        AppLogger.info('Email sign in successful: ${user.uid}', tag: _tag);
+        _emit(AuthAuthenticated(user: user));
+      },
+    );
+  }
+
+  /// Send password reset email.
+  Future<bool> sendPasswordResetEmail(String email) async {
+    AppLogger.info('Sending password reset email...', tag: _tag);
+    final previousState = _state;
+    _emit(const AuthLoading());
+
+    final result = await _sendPasswordReset(email);
+
+    return result.fold(
+      (failure) {
+        AppLogger.error('Password reset failed: ${failure.message}', tag: _tag);
+        _emit(AuthError(failure: failure));
+        return false;
+      },
+      (_) {
+        AppLogger.info('Password reset email sent.', tag: _tag);
+        _emit(previousState);
+        return true;
+      },
+    );
+  }
+
+  /// Send email verification link.
+  Future<bool> sendEmailVerification() async {
+    AppLogger.info('Sending email verification link...', tag: _tag);
+    
+    final result = await _sendEmailVerification();
+
+    return result.fold(
+      (failure) {
+        AppLogger.error('Email verification failed: ${failure.message}', tag: _tag);
+        return false;
+      },
+      (_) {
+        AppLogger.info('Email verification link sent.', tag: _tag);
+        return true;
+      },
+    );
+  }
+
+  // ─── Sign Out & Delete ──────────────────────────────────────────
 
   /// Sign out the current user.
   ///
@@ -257,6 +367,27 @@ class AuthProvider extends ChangeNotifier {
       (_) {
         AppLogger.info('User signed out.', tag: _tag);
         _emit(const AuthUnauthenticated());
+      },
+    );
+  }
+
+  /// Delete the user's account and all associated data.
+  Future<bool> deleteAccount() async {
+    AppLogger.info('Deleting account for user: ${currentUser?.uid}', tag: _tag);
+    _emit(const AuthLoading());
+
+    final result = await _deleteAccount(const NoParams());
+
+    return result.fold(
+      (failure) {
+        AppLogger.error('Delete account failed: ${failure.message}', tag: _tag);
+        _emit(AuthError(failure: failure));
+        return false;
+      },
+      (_) {
+        AppLogger.info('Account deleted successfully.', tag: _tag);
+        _emit(const AuthUnauthenticated());
+        return true;
       },
     );
   }

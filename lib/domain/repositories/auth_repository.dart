@@ -30,6 +30,26 @@ abstract interface class AuthRepository {
     required String otp,
   });
 
+  // ─── Email Authentication ─────────────────────────────────────────
+
+  /// Register a new user with email and password.
+  Future<Either<AuthFailure, UserEntity>> registerWithEmailAndPassword({
+    required String email,
+    required String password,
+  });
+
+  /// Sign in with email and password.
+  Future<Either<AuthFailure, UserEntity>> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  });
+
+  /// Send a password reset email.
+  Future<Either<AuthFailure, void>> sendPasswordResetEmail(String email);
+
+  /// Send email verification link to current user.
+  Future<Either<AuthFailure, void>> sendEmailVerification();
+
   // ─── Google Sign-In ───────────────────────────────────────────────
 
   /// Sign in with Google OAuth.

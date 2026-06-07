@@ -9,15 +9,26 @@ import 'package:talabatk/presentation/screens/address/add_address_screen.dart';
 import 'package:talabatk/presentation/screens/address/edit_address_screen.dart';
 import 'package:talabatk/presentation/screens/address/map_picker_screen.dart';
 import 'package:talabatk/presentation/screens/auth/login_screen.dart';
+import 'package:talabatk/presentation/screens/auth/email_login_screen.dart';
+import 'package:talabatk/presentation/screens/auth/email_register_screen.dart';
+import 'package:talabatk/presentation/screens/auth/forgot_password_screen.dart';
+import 'package:talabatk/presentation/screens/auth/verify_email_screen.dart';
 import 'package:talabatk/presentation/screens/auth/otp_screen.dart';
 import 'package:talabatk/presentation/screens/auth/phone_input_screen.dart';
 import 'package:talabatk/presentation/screens/auth/profile_completion_screen.dart';
+import 'package:talabatk/presentation/screens/profile/profile_screen.dart';
 import 'package:talabatk/presentation/screens/home/home_screen.dart';
 import 'package:talabatk/presentation/screens/onboarding/onboarding_screen.dart';
 import 'package:talabatk/presentation/screens/splash/splash_screen.dart';
 import 'package:talabatk/presentation/screens/restaurant/restaurant_details_screen.dart';
 import 'package:talabatk/presentation/screens/search/search_screen.dart';
 import 'package:talabatk/presentation/screens/category/category_screen.dart';
+import 'package:talabatk/presentation/screens/cart/cart_screen.dart';
+import 'package:talabatk/presentation/screens/checkout/checkout_screen.dart';
+import 'package:talabatk/presentation/screens/checkout/order_success_screen.dart';
+import 'package:talabatk/presentation/screens/order/orders_screen.dart';
+import 'package:talabatk/presentation/screens/order/order_details_screen.dart';
+import 'package:talabatk/domain/entities/order_entity.dart';
 import 'auth_router_bridge.dart';
 import 'route_guard.dart';
 
@@ -96,12 +107,38 @@ class AppRouter {
         name: RouteConstants.nameOtp,
         pageBuilder: (context, state) => _slide(state, const OtpScreen()),
       ),
+      GoRoute(
+        path: RouteConstants.emailLogin,
+        name: RouteConstants.nameEmailLogin,
+        pageBuilder: (context, state) => _slide(state, const EmailLoginScreen()),
+      ),
+      GoRoute(
+        path: RouteConstants.emailRegister,
+        name: RouteConstants.nameEmailRegister,
+        pageBuilder: (context, state) => _slide(state, const EmailRegisterScreen()),
+      ),
+      GoRoute(
+        path: RouteConstants.forgotPassword,
+        name: RouteConstants.nameForgotPassword,
+        pageBuilder: (context, state) => _slide(state, const ForgotPasswordScreen()),
+      ),
+      GoRoute(
+        path: RouteConstants.verifyEmail,
+        name: RouteConstants.nameVerifyEmail,
+        pageBuilder: (context, state) => _slide(state, const VerifyEmailScreen()),
+      ),
 
       GoRoute(
         path: RouteConstants.profileCompletion,
         name: RouteConstants.nameProfileCompletion,
         pageBuilder: (context, state) =>
             _slide(state, const ProfileCompletionScreen()),
+      ),
+      GoRoute(
+        path: RouteConstants.profile,
+        name: RouteConstants.nameProfile,
+        pageBuilder: (context, state) =>
+            _slide(state, const ProfileScreen()),
       ),
       GoRoute(
         path: RouteConstants.home,
@@ -175,6 +212,46 @@ class AppRouter {
           return _slide(
             state,
             CategoryScreen(categoryId: categoryId),
+          );
+        },
+      ),
+      // ─── Module 9 — Cart ───────────────────────────────────────────────
+      GoRoute(
+        path: RouteConstants.cart,
+        name: RouteConstants.nameCart,
+        pageBuilder: (context, state) =>
+            _slide(state, const CartScreen()),
+      ),
+      // ─── Module 10 — Checkout & Orders ──────────────────────────────
+      GoRoute(
+        path: RouteConstants.checkout,
+        name: RouteConstants.nameCheckout,
+        pageBuilder: (context, state) =>
+            _slide(state, const CheckoutScreen()),
+      ),
+      GoRoute(
+        path: RouteConstants.orderSuccess,
+        name: RouteConstants.nameOrderSuccess,
+        pageBuilder: (context, state) {
+          final order = state.extra as OrderEntity;
+          return _fade(state, OrderSuccessScreen(order: order));
+        },
+      ),
+      GoRoute(
+        path: RouteConstants.orders,
+        name: RouteConstants.nameOrders,
+        pageBuilder: (context, state) =>
+            _fade(state, const OrdersScreen()),
+      ),
+      GoRoute(
+        path: RouteConstants.orderDetails,
+        name: RouteConstants.nameOrderDetails,
+        pageBuilder: (context, state) {
+          final orderId = state.pathParameters['id']!;
+          final initialOrder = state.extra as OrderEntity?;
+          return _slide(
+            state,
+            OrderDetailsScreen(orderId: orderId, initialOrder: initialOrder),
           );
         },
       ),

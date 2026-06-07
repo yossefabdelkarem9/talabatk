@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ─────────────────────────────────────────────────────────────────
+    // Users Collection
+    // ─────────────────────────────────────────────────────────────────
+
+    // User profile document — only readable/writable by the user
+    match /users/{uid} {
+      allow read, write: if request.auth.uid == uid;
+
+      // Subcollection: User's saved delivery addresses
+      match /addresses/{addressId} {
+        allow read, write: if request.auth.uid == uid;
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // Public Collections
+    // ─────────────────────────────────────────────────────────────────
+
+    // Categories: everyone can read, only admins can write
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if false; // Admin-only via Cloud Function
+    }
+
+    // Restaurants: everyone can read, only admins can write
+    match /restaurants/{restaurantId} {
+      allow read: if true;
+      allow write: if false; // Admin-only
+
+      // Menu items subcollection: publicly readable
+      match /menu/{menuId} {
+        allow read: if true;
+        allow write: if false; // Admin-only
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // Orders Collection
+    // ─────────────────────────────────────────────────────────────────
+
+    // Orders: each user can only read/write their own orders
+    match /orders/{orderId} {
+      // User can read their own order. Admin read allowed via role (prepared).
+      allow read: if request.auth != null && (request.auth.uid == resource.data.userId || request.auth.token.admin == true);
+      // User can create their own order.
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      // User can update their own order (e.g. to cancel). Admin can update status.
+      allow update: if request.auth != null && (
+        (request.auth.uid == resource.data.userId && request.resource.data.userId == resource.data.userId) || 
+        request.auth.token.admin == true
+      );
+      // Delete not allowed by users
+      allow delete: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // Cart Collection (future phase)
+    // ─────────────────────────────────────────────────────────────────
+
+    match /carts/{userId} {
+      allow read, write: if request.auth.uid == userId;
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // System Collections
+    // ─────────────────────────────────────────────────────────────────
+
+    // Deny all other collections by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

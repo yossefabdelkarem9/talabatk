@@ -154,7 +154,18 @@ void main() {
   // ─── Computed Properties ───────────────────────────────────────────────
 
   group('fullAddress getter', () {
-    test('should combine all available address components', () {
+    test('should combine all available address components including formattedAddress', () {
+      final addressWithFormat = fullAddress.copyWith(
+        formattedAddress: 'مصر، القاهرة، وسط البلد',
+      );
+      final result = addressWithFormat.fullAddress;
+      expect(result, contains('مصر، القاهرة، وسط البلد'));
+      expect(result, contains('مبنى 15'));
+      expect(result, contains('طابق 3'));
+      expect(result, contains('شقة B'));
+    });
+
+    test('should fallback to parts when formattedAddress is not available', () {
       final result = fullAddress.fullAddress;
       expect(result, contains('شارع التحرير'));
       expect(result, contains('أمام محطة المترو'));
@@ -184,7 +195,12 @@ void main() {
   });
 
   group('summary getter', () {
-    test('should return label and addressLine1 joined by dash', () {
+    test('should return label and formattedAddress joined by dash if available', () {
+      final address = fullAddress.copyWith(formattedAddress: 'القاهرة، مصر');
+      expect(address.summary, 'المنزل — القاهرة، مصر');
+    });
+
+    test('should fallback to addressLine1 joined by dash', () {
       expect(fullAddress.summary, 'المنزل — شارع التحرير');
       expect(minimalAddress.summary, 'العمل — شارع النيل');
     });

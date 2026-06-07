@@ -89,17 +89,23 @@ class _AppButtonState extends State<AppButton>
         scale: _scaleAnimation.value,
         child: child,
       ),
-      child: GestureDetector(
-        onTapDown: _onTapDown,
-        onTapUp: _onTapUp,
-        onTapCancel: _onTapCancel,
+      child: Semantics(
+        button: true,
+        label: widget.label,
+        enabled: _isInteractable,
         onTap: _isInteractable ? widget.onPressed : null,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          width: widget.width ?? double.infinity,
-          height: widget.height,
-          decoration: _buildDecoration(),
-          child: _buildContent(),
+        child: GestureDetector(
+          onTapDown: _onTapDown,
+          onTapUp: _onTapUp,
+          onTapCancel: _onTapCancel,
+          onTap: _isInteractable ? widget.onPressed : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: widget.width ?? double.infinity,
+            height: widget.height,
+            decoration: _buildDecoration(),
+            child: _buildContent(),
+          ),
         ),
       ),
     );

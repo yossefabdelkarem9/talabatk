@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:talabatk/core/di/service_locator.dart';
@@ -339,10 +340,10 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen>
                     child: Image.memory(_imageBytes!, fit: BoxFit.cover))
                 : (user?.photoUrl != null
                     ? ClipOval(
-                        child: Image.network(
-                          user!.photoUrl!,
+                        child: CachedNetworkImage(
+                          imageUrl: user!.photoUrl!,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
+                          errorWidget: (context, url, error) =>
                               _defaultAvatarIcon(),
                         ))
                     : _defaultAvatarIcon()),

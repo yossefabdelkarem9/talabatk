@@ -193,6 +193,88 @@ class AuthService {
     }
   }
 
+  // ─── Email & Password Authentication ──────────────────────────────
+
+  /// Register a new user with email and password.
+  Future<Either<AuthFailure, UserCredential>> registerWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    AppLogger.info('Registering new user with email...', tag: _tag);
+    try {
+      final credential = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      AppLogger.info('User registered successfully. UID: ${credential.user?.uid}', tag: _tag);
+      return Right(credential);
+    } on FirebaseAuthException catch (e, stack) {
+      AppLogger.error('Email registration failed: ${e.code}', tag: _tag, error: e, stackTrace: stack);
+      return Left(ErrorHandler.handleFirebaseAuth(e));
+    } catch (e, stack) {
+      AppLogger.error('Email registration unexpected error', tag: _tag, error: e, stackTrace: stack);
+      return Left(AuthFailure.unknown());
+    }
+  }
+
+  /// Sign in with email and password.
+  Future<Either<AuthFailure, UserCredential>> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    AppLogger.info('Signing in with email...', tag: _tag);
+    try {
+      final credential = await _auth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      AppLogger.info('Sign in successful. UID: ${credential.user?.uid}', tag: _tag);
+      return Right(credential);
+    } on FirebaseAuthException catch (e, stack) {
+      AppLogger.error('Email sign in failed: ${e.code}', tag: _tag, error: e, stackTrace: stack);
+      return Left(ErrorHandler.handleFirebaseAuth(e));
+    } catch (e, stack) {
+      AppLogger.error('Email sign in unexpected error', tag: _tag, error: e, stackTrace: stack);
+      return Left(AuthFailure.unknown());
+    }
+  }
+
+  /// Send a password reset email.
+  Future<Either<AuthFailure, void>> sendPasswordResetEmail(String email) async {
+    AppLogger.info('Sending password reset email to $email...', tag: _tag);
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+      AppLogger.info('Password reset email sent.', tag: _tag);
+      return const Right(null);
+    } on FirebaseAuthException catch (e, stack) {
+      AppLogger.error('Send password reset email failed: ${e.code}', tag: _tag, error: e, stackTrace: stack);
+      return Left(ErrorHandler.handleFirebaseAuth(e));
+    } catch (e, stack) {
+      AppLogger.error('Send password reset email unexpected error', tag: _tag, error: e, stackTrace: stack);
+      return Left(AuthFailure.unknown());
+    }
+  }
+
+  /// Send email verification link to current user.
+  Future<Either<AuthFailure, void>> sendEmailVerification() async {
+    AppLogger.info('Sending email verification...', tag: _tag);
+    try {
+      final user = _auth.currentUser;
+      if (user != null && !user.emailVerified) {
+        await user.sendEmailVerification();
+        AppLogger.info('Email verification sent.', tag: _tag);
+        return const Right(null);
+      }
+      return const Right(null);
+    } on FirebaseAuthException catch (e, stack) {
+      AppLogger.error('Send email verification failed: ${e.code}', tag: _tag, error: e, stackTrace: stack);
+      return Left(ErrorHandler.handleFirebaseAuth(e));
+    } catch (e, stack) {
+      AppLogger.error('Send email verification unexpected error', tag: _tag, error: e, stackTrace: stack);
+      return Left(AuthFailure.unknown());
+    }
+  }
+
   // ─── Google Sign-In ───────────────────────────────────────────────
 
   /// Sign in with Google.

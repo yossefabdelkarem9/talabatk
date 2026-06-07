@@ -9,6 +9,7 @@ import 'package:talabatk/core/theme/app_typography.dart';
 import 'package:talabatk/presentation/providers/restaurant_provider.dart';
 import 'package:talabatk/presentation/providers/restaurant_state.dart';
 import 'package:talabatk/presentation/widgets/restaurant/restaurant_card.dart';
+import 'package:talabatk/presentation/widgets/common/empty_state.dart';
 
 /// Search screen with auto-focused text field, live results, and recent searches.
 ///
@@ -202,24 +203,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _buildRecent() {
     if (_recentSearches.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.search_rounded,
-              color: AppColors.textTertiary,
-              size: 48,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'ابحث عن مطعم أو وجبة',
-              style: AppTypography.bodyMedium.copyWith(
-                color: AppColors.textTertiary,
-              ),
-            ),
-          ],
-        ),
+      return const EmptyState(
+        icon: Icons.search_rounded,
+        title: 'ابحث عن مطعم أو وجبة',
+        message: 'اكتشف أشهى المأكولات من حولك',
       );
     }
 
@@ -278,30 +265,10 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildNoResults(String query) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.search_off_rounded,
-            color: AppColors.textTertiary,
-            size: 48,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'لا توجد نتائج لـ "$query"',
-            style: AppTypography.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'جرّب كلمات بحث مختلفة',
-            style: AppTypography.caption.copyWith(
-              color: AppColors.textTertiary,
-            ),
-          ),
-        ],
-      ),
-    );
+      return EmptyState(
+        icon: Icons.search_off_rounded,
+        title: 'لا توجد نتائج لـ "$query"',
+        message: 'جرّب كلمات بحث مختلفة',
+      );
   }
 }

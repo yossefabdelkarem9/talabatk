@@ -9,9 +9,15 @@ import 'package:talabatk/presentation/providers/address_provider.dart';
 import 'package:talabatk/presentation/providers/auth_provider.dart';
 import 'package:talabatk/presentation/providers/category_provider.dart';
 import 'package:talabatk/presentation/providers/category_state.dart';
-import 'package:talabatk/presentation/providers/restaurant_provider.dart';
 import 'package:talabatk/presentation/providers/restaurant_state.dart';
+import 'package:talabatk/presentation/providers/restaurant_provider.dart';
+import 'package:talabatk/presentation/providers/cart_provider.dart';
+import 'package:talabatk/presentation/screens/profile/profile_screen.dart';
+import 'package:talabatk/presentation/screens/order/orders_screen.dart';
 import 'package:talabatk/presentation/widgets/restaurant/restaurant_card.dart';
+import 'package:talabatk/presentation/widgets/category/category_skeleton.dart';
+import 'package:talabatk/presentation/widgets/common/empty_state.dart';
+import 'package:talabatk/presentation/widgets/common/error_state.dart';
 
 /// Home screen — the main feed of Talabatak.
 ///
@@ -75,6 +81,22 @@ class _HomeScreenState extends State<HomeScreen>
         backgroundColor: AppColors.background,
         body: SafeArea(child: _buildContent()),
         bottomNavigationBar: _buildBottomNav(),
+        floatingActionButton: Consumer<CartProvider>(
+          builder: (context, provider, _) {
+            final cart = provider.cart;
+            if (cart == null || cart.isEmpty) return const SizedBox.shrink();
+
+            return FloatingActionButton.extended(
+              onPressed: () => context.push(RouteConstants.cart),
+              backgroundColor: AppColors.electricBlue,
+              icon: const Icon(Icons.shopping_cart_rounded, color: Colors.white),
+              label: Text(
+                '${cart.itemCount} عناصر • ${cart.total.toStringAsFixed(2)} ج.م',
+                style: AppTypography.titleMedium.copyWith(color: Colors.white),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -82,7 +104,9 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _buildContent() {
     return switch (_selectedTab) {
       0 => _buildHomeFeed(),
+      1 => const OrdersScreen(isNested: true),
       2 => _buildAddressesTab(),
+      3 => const ProfileScreen(isNested: true),
       _ => _buildComingSoon(_tabs[_selectedTab].label),
     };
   }
@@ -302,13 +326,7 @@ class _HomeScreenState extends State<HomeScreen>
       scrollDirection: Axis.horizontal,
       itemCount: 6,
       separatorBuilder: (_, _) => const SizedBox(width: 10),
-      itemBuilder: (_, _) => Container(
-        width: 66,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(14),
-        ),
-      ),
+      itemBuilder: (_, _) => const CategorySkeleton(),
     );
   }
 
@@ -435,6 +453,15 @@ class _HomeScreenState extends State<HomeScreen>
           );
         }
 
+        if (state is RestaurantError && !state.hasPreviousData) {
+          return SliverToBoxAdapter(
+            child: ErrorState(
+              message: state.message,
+              onRetry: () => provider.refresh(),
+            ),
+          );
+        }
+
         final list = provider.restaurants;
 
         if (list.isEmpty) {
@@ -461,22 +488,12 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildEmpty() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 48),
-      child: Column(
-        children: [
-          const Icon(
-            Icons.storefront_outlined,
-            color: AppColors.textTertiary,
-            size: 48,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'لا توجد مطاعم في هذا الصنف',
-            style: AppTypography.bodyMedium
-                .copyWith(color: AppColors.textTertiary),
-          ),
-        ],
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 48),
+      child: EmptyState(
+        icon: Icons.storefront_outlined,
+        title: 'لا توجد مطاعم',
+        message: 'لا توجد مطاعم في هذا الصنف',
       ),
     );
   }

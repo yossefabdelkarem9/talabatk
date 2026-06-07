@@ -40,6 +40,9 @@ class _EditAddressScreenState extends State<EditAddressScreen>
 
   late double _latitude;
   late double _longitude;
+  String? _formattedAddress;
+  String? _country;
+  String? _street;
   late bool _isDefault;
 
   late final AnimationController _entryCtrl;
@@ -66,6 +69,9 @@ class _EditAddressScreenState extends State<EditAddressScreen>
         TextEditingController(text: a.instructions ?? '');
     _latitude = a.latitude;
     _longitude = a.longitude;
+    _formattedAddress = a.formattedAddress;
+    _country = a.country;
+    _street = a.street;
     _isDefault = a.isDefault;
 
     _entryCtrl = AnimationController(
@@ -98,7 +104,13 @@ class _EditAddressScreenState extends State<EditAddressScreen>
       setState(() {
         _latitude = result.latitude;
         _longitude = result.longitude;
-        _addressLine1Ctrl.text = result.addressLine1;
+        _formattedAddress = result.formattedAddress;
+        _country = result.country;
+        _street = result.street;
+        _addressLine1Ctrl.text = result.formattedAddress;
+        if (result.building?.isNotEmpty == true) {
+          _buildingCtrl.text = result.building!;
+        }
         if (result.area?.isNotEmpty == true) {
           _areaCtrl.text = result.area!;
         }
@@ -128,11 +140,14 @@ class _EditAddressScreenState extends State<EditAddressScreen>
           : _apartmentCtrl.text.trim(),
       latitude: _latitude,
       longitude: _longitude,
+      country: _country,
       city: _cityCtrl.text.trim().isEmpty ? null : _cityCtrl.text.trim(),
       area: _areaCtrl.text.trim().isEmpty ? null : _areaCtrl.text.trim(),
+      street: _street,
       landmark: _landmarkCtrl.text.trim().isEmpty
           ? null
           : _landmarkCtrl.text.trim(),
+      formattedAddress: _formattedAddress,
       isDefault: _isDefault,
       instructions: _instructionsCtrl.text.trim().isEmpty
           ? null

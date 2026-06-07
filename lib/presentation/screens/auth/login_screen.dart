@@ -144,8 +144,25 @@ class _LoginScreenState extends State<LoginScreen>
                                       : () => context
                                           .push(RouteConstants.phoneInput),
                                   isLoading: false,
+                                  variant: AppButtonVariant.outline,
                                   icon: const Icon(
                                     Icons.phone_rounded,
+                                    color: AppColors.electricBlue,
+                                    size: 20,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 12),
+
+                                AppButton(
+                                  label: 'الدخول بالبريد الإلكتروني',
+                                  onPressed: auth.isLoading
+                                      ? null
+                                      : () => context
+                                          .push(RouteConstants.emailLogin),
+                                  isLoading: false,
+                                  icon: const Icon(
+                                    Icons.email_rounded,
                                     color: Colors.white,
                                     size: 20,
                                   ),
