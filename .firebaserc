@@ -1,5 +1,24 @@
 {
   "projects": {
     "default": "talabatk-f69de"
-  }
+  },
+  "targets": {
+    "talabatk-f69de": {
+      "hosting": {
+        "app": [
+          "app-talabatk"
+        ],
+        "merchant": [
+          "merchant-talabatk"
+        ],
+        "admin": [
+          "admin-talabatk"
+        ],
+        "driver": [
+          "driver-talabatk"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

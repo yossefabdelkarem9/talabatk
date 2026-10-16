@@ -1,0 +1,18 @@
+name: talabatak_workspace
+
+packages:
+  - apps/*
+  - packages/*
+
+scripts:
+  analyze:
+    run: melos exec -- "flutter analyze"
+    description: Run `flutter analyze` in all packages.
+  
+  test:
+    run: melos exec -- "flutter test"
+    description: Run all Flutter tests in the project.
+
+  format:
+    run: melos exec -- "dart format ."
+    description: Format all dart files.

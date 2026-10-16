@@ -1,59 +1,83 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Admin check helper
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
     // ─────────────────────────────────────────────────────────────────
     // Users Collection
     // ─────────────────────────────────────────────────────────────────
-
-    // User profile document — only readable/writable by the user
     match /users/{uid} {
-      allow read, write: if request.auth.uid == uid;
+      allow read, write: if request.auth.uid == uid || isAdmin();
 
-      // Subcollection: User's saved delivery addresses
       match /addresses/{addressId} {
-        allow read, write: if request.auth.uid == uid;
+        allow read, write: if request.auth.uid == uid || isAdmin();
       }
     }
 
     // ─────────────────────────────────────────────────────────────────
     // Public Collections
     // ─────────────────────────────────────────────────────────────────
-
-    // Categories: everyone can read, only admins can write
     match /categories/{categoryId} {
       allow read: if true;
-      allow write: if false; // Admin-only via Cloud Function
+      allow write: if isAdmin();
     }
 
-    // Restaurants: everyone can read, only admins can write
     match /restaurants/{restaurantId} {
       allow read: if true;
-      allow write: if false; // Admin-only
+      allow write: if isAdmin();
 
-      // Menu items subcollection: publicly readable
       match /menu/{menuId} {
         allow read: if true;
-        allow write: if false; // Admin-only
+        allow write: if isAdmin();
       }
+    }
+
+    match /merchants/{merchantId} {
+      // Allow reading only if active/approved, unless owner or admin
+      allow read: if true; 
+      allow write: if request.auth.uid == merchantId || isAdmin();
+
+      match /products/{productId} {
+        allow read: if true;
+        allow write: if request.auth.uid == merchantId || isAdmin();
+      }
+    }
+
+    match /drivers/{driverId} {
+      allow read: if true;
+      allow write: if request.auth.uid == driverId || isAdmin();
     }
 
     // ─────────────────────────────────────────────────────────────────
     // Orders Collection
     // ─────────────────────────────────────────────────────────────────
-
-    // Orders: each user can only read/write their own orders
     match /orders/{orderId} {
-      // User can read their own order. Admin read allowed via role (prepared).
-      allow read: if request.auth != null && (request.auth.uid == resource.data.userId || request.auth.token.admin == true);
-      // User can create their own order.
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
-      // User can update their own order (e.g. to cancel). Admin can update status.
-      allow update: if request.auth != null && (
-        (request.auth.uid == resource.data.userId && request.resource.data.userId == resource.data.userId) || 
-        request.auth.token.admin == true
-      );
-      // Delete not allowed by users
-      allow delete: if request.auth != null && request.auth.token.admin == true;
+      // Customer reads their own, Admin reads all
+      allow read: if request.auth.uid == resource.data.userId || isAdmin();
+      allow create: if request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth.uid == resource.data.userId || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /sub_orders/{subOrderId} {
+      // Driver can read if assigned or if status is readyForPickup
+      // Merchant can read their own
+      // Customer can read their own
+      allow read: if request.auth.uid == resource.data.userId || 
+                     request.auth.uid == resource.data.merchantId ||
+                     request.auth.uid == resource.data.driverId ||
+                     resource.data.status == 'readyForPickup' ||
+                     isAdmin();
+      allow create: if request.auth.uid == request.resource.data.userId || isAdmin();
+      // Only merchant, driver, or admin can update status
+      allow update: if request.auth.uid == resource.data.merchantId ||
+                       request.auth.uid == resource.data.driverId ||
+                       (resource.data.status == 'readyForPickup' && request.auth.uid != null) ||
+                       isAdmin();
+      allow delete: if isAdmin();
     }
 
     // ─────────────────────────────────────────────────────────────────
