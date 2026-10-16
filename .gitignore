@@ -63,3 +63,6 @@ melos_*.iml
 
 # Stray artifacts
 y/
+
+# Deployed web build artifacts
+hosting/
