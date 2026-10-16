@@ -43,3 +43,23 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*-debug.log
+
+# Node (Cloud Functions)
+node_modules/
+functions/npm-debug.log*
+
+# Melos workspace stubs
+melos_*.iml
+
+# VS Code
+.vscode/
+
+# Stray artifacts
+y/
