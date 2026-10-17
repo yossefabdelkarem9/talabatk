@@ -44,7 +44,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: 10,
-        timeLimit: Duration(seconds: 5),
+        timeLimit: Duration(seconds: 30),
       ),
     ).listen((Position position) {
       FirebaseFirestore.instance.collection('drivers').doc(driverId).set({
@@ -215,9 +215,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           'notifiedDriverId': FieldValue.delete(),
         });
 
+        transaction.update(
+            FirebaseFirestore.instance.collection('drivers').doc(driverId),
+            {'activeOrders': FieldValue.increment(1), 'isAvailable': false});
+
         if (parentOrderId != null) {
           transaction.update(FirebaseFirestore.instance.collection('orders').doc(parentOrderId), {
             'status': 'driverAssigned',
+            'driverIds': FieldValue.arrayUnion([driverId]),
           });
         }
       });
@@ -247,7 +252,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         .get();
 
     final docSnap = await docRef.get();
-    if (!docSnap.exists) return;
+    if (!docSnap.exists) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Order rejected.')));
+      return;
+    }
     
     final data = docSnap.data()!;
     final rejectedDrivers = List<String>.from(data['rejectedDrivers'] ?? []);
@@ -276,9 +286,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     }
 
     if (bestDriver != null) {
+      // Keep status readyForPickup so the next notified driver's popup fires
+      // and the Functions dispatch engine can also observe it.
       await docRef.update({
         'notifiedDriverId': bestDriver,
-        'status': 'pendingDriverAcceptance',
       });
     } else {
       await docRef.update({'status': 'driverUnavailable'});
@@ -367,9 +378,18 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     final batch = firestore.batch();
 
     batch.update(firestore.collection('sub_orders').doc(subOrderId), {'status': newStatus});
-    
+
     if (parentOrderId != null) {
       batch.update(firestore.collection('orders').doc(parentOrderId), {'status': newStatus});
+    }
+
+    // Workload maintenance: free the driver back on delivery.
+    final driverId = context.read<DriverAuthProvider>().user?.uid;
+    if (newStatus == 'delivered' && driverId != null) {
+      batch.update(firestore.collection('drivers').doc(driverId), {
+        'activeOrders': FieldValue.increment(-1),
+        'isAvailable': true,
+      });
     }
 
     await batch.commit();

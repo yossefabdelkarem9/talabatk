@@ -10,17 +10,18 @@ class BackgroundListenerService {
     if (_isInitialized) return;
     _isInitialized = true;
 
-    // Listen to new assignments for this driver
+    // Listen to notified-driver assignments for this driver.
+    // Status stays readyForPickup during claim/reject cycle.
     _assignmentSubscription = FirebaseFirestore.instance
         .collection('sub_orders')
         .where('notifiedDriverId', isEqualTo: driverId)
-        .where('status', isEqualTo: 'pendingDriverAcceptance')
+        .where('status', isEqualTo: 'readyForPickup')
         .snapshots()
         .listen((snapshot) {
       for (var change in snapshot.docChanges) {
         if (change.type == DocumentChangeType.added || change.type == DocumentChangeType.modified) {
           final data = change.doc.data();
-          if (data != null && data['status'] == 'pendingDriverAcceptance') {
+          if (data != null && data['status'] == 'readyForPickup') {
             final orderId = change.doc.id.substring(0, 8).toUpperCase();
             LocalNotificationService.showNewAssignmentNotification(
               id: change.doc.id.hashCode,

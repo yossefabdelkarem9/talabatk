@@ -20,18 +20,8 @@ class FirestoreOrderRepository implements OrderRepository {
   Future<Either<Failure, OrderEntity>> createOrder(OrderEntity order) async {
     try {
       final batch = firestore.batch();
-      
-      // 1. Create Parent Order
-      final orderRef = firestore.collection(_ordersCollection).doc();
-     final updatedEntity = order.copyWith(
-        id: orderRef.id,
-        status: OrderStatus.orderReceived,
-      );
-      
-      final orderWithId = OrderModel.fromEntity(updatedEntity);
-      
-      batch.set(orderRef, orderWithId.toJson());
-      // 2. Group items by merchantId
+
+      // 1. Group items by merchantId
       final Map<String, List<CartItemEntity>> merchantItems = {};
       for (var item in order.items) {
         if (!merchantItems.containsKey(item.merchantId)) {
@@ -40,22 +30,78 @@ class FirestoreOrderRepository implements OrderRepository {
         merchantItems[item.merchantId]!.add(item);
       }
 
-      // 3. Create SubOrders
+      // 2. Create Parent Order
+      final orderRef = firestore.collection(_ordersCollection).doc();
+      final updatedEntity = order.copyWith(
+        id: orderRef.id,
+        status: OrderStatus.orderReceived,
+      );
+
+      final orderWithId = OrderModel.fromEntity(updatedEntity);
+
+      batch.set(orderRef, {
+        ...orderWithId.toJson(),
+        'merchantIds': merchantItems.keys.toList(),
+        'driverIds': <String>[],
+      });
+
+      // 3. Enrich: customer profile, default address coords, merchant geo
+      String customerPhone = '';
+      String customerName = '';
+      ({double lat, double lng})? customerCoords;
+      try {
+        final userDoc =
+            await firestore.collection('users').doc(order.userId).get();
+        final addressDoc = await firestore
+            .collection('users')
+            .doc(order.userId)
+            .collection('addresses')
+            .doc(order.addressId)
+            .get();
+        customerPhone = (userDoc.data()?['phone'] as String?) ?? '';
+        customerName = (userDoc.data()?['name'] as String?) ?? '';
+        final lat = (addressDoc.data()?['latitude'] as num?)?.toDouble() ?? 0.0;
+        final lng = (addressDoc.data()?['longitude'] as num?)?.toDouble() ?? 0.0;
+        customerCoords = (lat: lat, lng: lng);
+      } catch (_) {
+        // Enrichment is best-effort; order creation must not fail.
+      }
+
+      // 4. Create SubOrders
       for (var entry in merchantItems.entries) {
         final merchantId = entry.key;
         final items = entry.value;
-        final merchantName = items.isNotEmpty ? items.first.merchantId : 'Unknown'; // simplified for now
-        
+
+        String merchantName = 'Unknown';
+        ({double lat, double lng})? merchantCoords;
+        try {
+          final restaurantDoc =
+              await firestore.collection('restaurants').doc(merchantId).get();
+          merchantName = (restaurantDoc.data()?['name'] as String?) ?? merchantId;
+          merchantCoords = (
+            lat: (restaurantDoc.data()?['latitude'] as num?)?.toDouble() ?? 0.0,
+            lng: (restaurantDoc.data()?['longitude'] as num?)?.toDouble() ?? 0.0,
+          );
+        } catch (_) {
+          // Fallback below keeps order creation resilient.
+        }
+
         final subtotal = items.fold(0.0, (acc, item) => acc + item.totalPrice);
         // We divide delivery fee evenly for now, or just assign 0 for tests
-        
+
         final subOrderRef = firestore.collection('sub_orders').doc();
         batch.set(subOrderRef, {
           'id': subOrderRef.id,
           'parentOrderId': orderRef.id,
           'merchantId': merchantId,
-          'merchantName': merchantName, // In production this should be the real name
+          'merchantName': merchantName,
+          'merchantLat': merchantCoords?.lat ?? 0.0,
+          'merchantLng': merchantCoords?.lng ?? 0.0,
           'userId': order.userId,
+          'customerPhone': customerPhone,
+          'customerName': customerName,
+          'customerLat': customerCoords?.lat ?? 0.0,
+          'customerLng': customerCoords?.lng ?? 0.0,
           'addressId': order.addressId,
           'addressText': order.addressText,
           'items': items.map((i) => CartItemModel.fromEntity(i).toJson()).toList(),
@@ -64,6 +110,7 @@ class FirestoreOrderRepository implements OrderRepository {
           'total': subtotal + 15.0,
           'status': OrderStatus.orderReceived.name,
           'paymentMethod': order.paymentMethod,
+          'rejectedDrivers': <String>[],
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
         });
