@@ -127,3 +127,45 @@ exports.setRole = onCall(async (request) => {
   await admin.auth().setCustomUserClaims(uid, { [role]: true });
   return { message: `Role ${role} assigned to ${uid}` };
 });
+
+// Self-service driver registration: sets the `driver` claim and creates
+// the drivers/{uid} doc (id = uid). Authenticated callers only.
+exports.registerDriver = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in first.");
+  }
+  const uid = request.auth.uid;
+  const name = String(request.data.name || "").trim();
+
+  const userRecord = await admin.auth().getUser(uid);
+
+  const claims = userRecord.customClaims || {};
+  if (!claims.driver) {
+    await admin.auth().setCustomUserClaims(uid, { driver: true });
+  }
+
+  await db
+    .collection("drivers")
+    .doc(uid)
+    .set(
+      {
+        id: uid,
+        email: userRecord.email || "",
+        name: name || userRecord.displayName || "",
+        photoUrl: userRecord.photoURL || "",
+        isOnline: false,
+        isAvailable: false,
+        lat: 0.0,
+        lng: 0.0,
+        activeOrders: 0,
+        rating: 5.0,
+        isApproved: true,
+        isBanned: false,
+        completedDeliveries: 0,
+        totalEarnings: 0,
+      },
+      { merge: true }
+    );
+
+  return { ok: true, message: "Driver registered" };
+});

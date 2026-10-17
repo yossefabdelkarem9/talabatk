@@ -17,6 +17,16 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.driver == true;
     }
 
+    // BRIDGE (Spark plan): custom claims require Cloud Functions (Blaze).
+    // Until functions deploy, a signed-in user acting on their own drivers
+    // doc counts as a driver. Phase 6 restores claim-only gating.
+    function isDriverActor() {
+      return request.auth != null && (
+        request.auth.token.driver == true
+        || exists(/databases/$(database)/documents/drivers/$(request.auth.uid))
+      );
+    }
+
     function isMerchant() {
       return request.auth != null && request.auth.token.merchant == true;
     }
@@ -101,7 +111,8 @@ service cloud.firestore {
     // ─────────────────────────────────────────────────────────────────
     match /drivers/{driverId} {
       allow read: if true;
-      allow create: if (request.auth.uid == driverId && isDriver()) || isAdmin();
+      // BRIDGE: self-serve creation until registerDriver function is live.
+      allow create: if request.auth.uid == driverId || isAdmin();
       allow update: if isAdmin()
         || (request.auth.uid == driverId
             && !request.resource.data.diff(resource.data).affectedKeys()
@@ -117,7 +128,7 @@ service cloud.firestore {
       allow read: if signedIn() && (
         resource.data.userId == request.auth.uid
         || isAdmin()
-        || (isDriver() && resource.data.driverIds != null
+        || (isDriverActor() && resource.data.driverIds != null
             && resource.data.driverIds.hasAny([request.auth.uid]))
         || (isMerchant() && resource.data.merchantIds != null
             && resource.data.merchantIds.hasAny([userMerchantDocId()]))
@@ -130,7 +141,7 @@ service cloud.firestore {
                 .hasOnly(['status', 'updatedAt'])
             && request.resource.data.status == 'cancelled'
             && resource.data.status in ['pending', 'orderPlaced', 'orderReceived', 'accepted'])
-        || (isDriver() && resource.data.driverIds != null
+        || (isDriverActor() && resource.data.driverIds != null
             && resource.data.driverIds.hasAny([request.auth.uid])
             && request.resource.data.diff(resource.data).affectedKeys()
                 .hasOnly(['status', 'updatedAt', 'driverIds']));
@@ -148,14 +159,20 @@ service cloud.firestore {
         return isMerchant() && userMerchantDocId() == resource.data.merchantId;
       }
       function subDriverRead() {
-        return isDriver() && (
+        return isDriverActor() && (
           resource.data.driverId == request.auth.uid
           || resource.data.notifiedDriverId == request.auth.uid
         );
       }
+      // BRIDGE queue read: any driver may watch the readyForPickup pool.
+      // The client then claims atomically (safe against races).
+      function subDriverQueueRead() {
+        return isDriverActor() && resource.data.status == 'readyForPickup';
+      }
 
       allow read: if signedIn() && (
-        subOwnerRead() || subMerchantRead() || subDriverRead() || isAdmin()
+        subOwnerRead() || subMerchantRead() || subDriverRead()
+        || subDriverQueueRead() || isAdmin()
       );
 
       allow create: if signedIn() && (
@@ -174,7 +191,7 @@ service cloud.firestore {
                 .hasAny(['userId', 'merchantId', 'items', 'totals',
                          'totalAmount', 'deliveryFee', 'subtotal']))
         || (
-          isDriver()
+          isDriverActor()
           && resource.data.status == 'readyForPickup'
           && resource.data.driverId == null
           && request.resource.data.status == 'driverAssigned'
@@ -183,13 +200,13 @@ service cloud.firestore {
               .hasOnly(['status', 'driverId', 'notifiedDriverId', 'updatedAt'])
         )
         || (
-          isDriver()
+          isDriverActor()
           && resource.data.notifiedDriverId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['rejectedDrivers', 'notifiedDriverId', 'updatedAt'])
         )
         || (
-          isDriver()
+          isDriverActor()
           && resource.data.driverId == request.auth.uid
           && resource.data.driverId != null
           && !request.resource.data.diff(resource.data).affectedKeys()

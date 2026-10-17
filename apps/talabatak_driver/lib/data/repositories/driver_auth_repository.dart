@@ -27,5 +27,19 @@ class DriverAuthRepository {
     });
   }
 
-  Future<void> logout() => _auth.signOut();
+  Future<void> logout() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid != null) {
+      try {
+        await _firestore.collection('drivers').doc(uid).set({
+          'isOnline': false,
+          'isAvailable': false,
+          'lastUpdated': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } catch (_) {
+        // Best-effort presence flush; sign out regardless.
+      }
+    }
+    await _auth.signOut();
+  }
 }

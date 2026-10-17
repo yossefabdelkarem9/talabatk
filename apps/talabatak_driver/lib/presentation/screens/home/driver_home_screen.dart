@@ -86,72 +86,108 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           )
         ],
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('sub_orders')
-            .where('status', whereIn: [
-              'readyForPickup',
-              'driverAssigned',
-              'onTheWayToMerchant',
-              'atMerchant',
-              'pickedUp',
-              'onTheWay',
-              'arrived'
-            ])
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      body: Column(
+        children: [
+          // BRIDGE queue (Spark): watch the readyForPickup pool; claim is
+          // atomic client-side. Functions dispatch (Blaze) narrows this later.
+          StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('sub_orders')
+                .where('status', isEqualTo: 'readyForPickup')
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) return const SizedBox.shrink();
 
-          final allDocs = snapshot.data!.docs;
-          
-          // Show popup logic
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _checkAndShowIncomingOrder(allDocs, driverId, context);
-          });
+              final offers = snapshot.data!.docs.where((doc) {
+                final data = doc.data() as Map<String, dynamic>;
+                final rejected = List<String>.from(data['rejectedDrivers'] ?? []);
+                return (data['driverId'] == null) &&
+                    (data['notifiedDriverId'] == null ||
+                        data['notifiedDriverId'] == driverId) &&
+                    !rejected.contains(driverId);
+              }).toList();
 
-          // Show only my assigned orders
-          final myOrders = allDocs.where((doc) {
-            final data = doc.data() as Map<String, dynamic>;
-            return data['driverId'] == driverId;
-          }).toList();
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _checkAndShowIncomingOrder(offers, context, driverId);
+              });
 
-          if (myOrders.isEmpty) return const Center(child: Text('Waiting for orders...'));
-
-          return ListView.builder(
-            itemCount: myOrders.length,
-            itemBuilder: (context, index) {
-              final data = myOrders[index].data() as Map<String, dynamic>;
-              final status = data['status'] as String;
-              final docId = myOrders[index].id;
-
-              return Card(
-                margin: const EdgeInsets.all(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        title: Text('Order: $docId'),
-                        subtitle: Text('Status: $status\nMerchant: ${data['merchantName']}'),
-                        trailing: _buildPrimaryActionButton(status, docId, data),
-                      ),
-                      if (status == 'driverAssigned' || status == 'onTheWayToMerchant' || status == 'atMerchant' || status == 'pickedUp' || status == 'onTheWay' || status == 'arrived')
-                        _buildSmartDeliveryCard(data),
-                    ],
+              if (offers.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.all(8),
+                child: Card(
+                  color: Colors.amber.shade50,
+                  child: ListTile(
+                    leading: const Icon(Icons.notifications_active, color: Colors.orange),
+                    title: Text('Order #${offers.first.id.substring(0, 8).toUpperCase()}'),
+                    subtitle: Text('Merchant: ${offers.first['merchantName']}\nTap accept popup to claim.'),
                   ),
                 ),
               );
             },
-          );
-        },
+          ),
+          // My active deliveries
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('sub_orders')
+                  .where('driverId', isEqualTo: driverId)
+                  .where('status', whereIn: [
+                    'driverAssigned',
+                    'onTheWayToMerchant',
+                    'atMerchant',
+                    'pickedUp',
+                    'onTheWay',
+                    'arrived',
+                  ])
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                final myOrders = snapshot.data!.docs;
+
+                if (myOrders.isEmpty) {
+                  return const Center(child: Text('Waiting for orders...'));
+                }
+
+                return ListView.builder(
+                  itemCount: myOrders.length,
+                  itemBuilder: (context, index) {
+                    final data = myOrders[index].data() as Map<String, dynamic>;
+                    final status = data['status'] as String;
+                    final docId = myOrders[index].id;
+
+                    return Card(
+                      margin: const EdgeInsets.all(8),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: Column(
+                          children: [
+                            ListTile(
+                              title: Text('Order: $docId'),
+                              subtitle: Text('Status: $status\nMerchant: ${data['merchantName']}'),
+                              trailing: _buildPrimaryActionButton(status, docId, data['parentOrderId'] as String?),
+                            ),
+                            _buildSmartDeliveryCard(data),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  void _checkAndShowIncomingOrder(List<QueryDocumentSnapshot> docs, String driverId, BuildContext context) {
+  void _checkAndShowIncomingOrder(List<QueryDocumentSnapshot> docs, BuildContext context, String driverId) {
     for (var doc in docs) {
       final data = doc.data() as Map<String, dynamic>;
-      if (data['status'] == 'readyForPickup' && data['notifiedDriverId'] == driverId) {
+      if (data['status'] == 'readyForPickup') {
         if (_currentPopupOrderId != doc.id) {
           _currentPopupOrderId = doc.id;
           _showIncomingOrderPopup(context, doc.id, data, driverId);
@@ -296,36 +332,36 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     }
   }
 
-  Widget _buildPrimaryActionButton(String status, String docId, Map<String, dynamic> data) {
+  Widget _buildPrimaryActionButton(String status, String docId, String? parentOrderId) {
     if (status == 'driverAssigned') {
       return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, data['parentOrderId'], 'onTheWayToMerchant'),
+        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'onTheWayToMerchant'),
         child: const Text('Go to Store'),
       );
     } else if (status == 'onTheWayToMerchant') {
       return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, data['parentOrderId'], 'atMerchant'),
+        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'atMerchant'),
         child: const Text('Arrived at Store'),
       );
     } else if (status == 'atMerchant') {
       return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, data['parentOrderId'], 'pickedUp'),
+        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'pickedUp'),
         child: const Text('Pick Up Order'),
       );
     } else if (status == 'pickedUp') {
       return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, data['parentOrderId'], 'onTheWay'),
+        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'onTheWay'),
         child: const Text('Head to Customer'),
       );
     } else if (status == 'onTheWay') {
       return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, data['parentOrderId'], 'arrived'),
+        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'arrived'),
         child: const Text('Arrived at Customer'),
       );
     } else if (status == 'arrived') {
       return ElevatedButton(
         style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-        onPressed: () => _updateOrderStatus(docId, data['parentOrderId'], 'delivered'),
+        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'delivered'),
         child: const Text('Mark Delivered'),
       );
     }
