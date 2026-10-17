@@ -4,4 +4,4 @@ version: 1.0.0
 environment:
   sdk: '>=3.4.0 <4.0.0'
 dev_dependencies:
-  melos: ^7.8.1
+  # workspace tooling lives in tool/ws.ps1 (melos dropped: enforced pub-workspace conflicts)

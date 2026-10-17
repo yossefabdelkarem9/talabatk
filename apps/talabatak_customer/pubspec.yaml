@@ -69,6 +69,14 @@ dependencies:
   hive: ^2.2.3
   hive_flutter: ^1.1.0
 
+dependency_overrides:
+  # path_provider_android >=2.3.0 and path_provider_foundation >=2.5.0 pull
+  # `jni`/`objective_c` native-asset hooks that fail on Windows SDK paths
+  # containing spaces (D:\flutter sdk). Pinning both at legacy versions
+  # keeps identical behavior with zero functional loss.
+  path_provider_android: 2.2.17
+  path_provider_foundation: 2.4.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

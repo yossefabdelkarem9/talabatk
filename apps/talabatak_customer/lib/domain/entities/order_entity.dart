@@ -69,6 +69,7 @@ class OrderEntity extends Equatable {
     required this.status,
     required this.createdAt,
     required this.updatedAt,
+    this.paymentMethod = 'cod',
   });
 
   final String id;
@@ -86,6 +87,9 @@ class OrderEntity extends Equatable {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Payment method: 'cod' is the only active option for MVP.
+  final String paymentMethod;
+
   OrderEntity copyWith({
     String? id,
     String? userId,
@@ -101,6 +105,7 @@ class OrderEntity extends Equatable {
     OrderStatus? status,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? paymentMethod,
   }) {
     return OrderEntity(
       id: id ?? this.id,
@@ -117,6 +122,7 @@ class OrderEntity extends Equatable {
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
     );
   }
 
@@ -132,9 +138,10 @@ class OrderEntity extends Equatable {
         subtotal,
         deliveryFee,
         taxes,
-        total,
-        status,
-        createdAt,
-        updatedAt,
-      ];
+      total,
+      status,
+      createdAt,
+      updatedAt,
+      paymentMethod,
+    ];
 }

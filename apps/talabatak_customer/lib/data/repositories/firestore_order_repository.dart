@@ -63,6 +63,7 @@ class FirestoreOrderRepository implements OrderRepository {
           'deliveryFee': 15.0, // Fixed for now
           'total': subtotal + 15.0,
           'status': OrderStatus.orderReceived.name,
+          'paymentMethod': order.paymentMethod,
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
         });

@@ -259,7 +259,6 @@ class MockAuthProvider extends _i1.Mock implements _i3.AuthProvider {
 /// A class which mocks [GoRouterState].
 ///
 /// See the documentation for Mockito's code generation for more information.
-// ignore: must_be_immutable
 class MockGoRouterState extends _i1.Mock implements _i8.GoRouterState {
   MockGoRouterState() {
     _i1.throwOnMissingStub(this);

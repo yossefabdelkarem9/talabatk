@@ -18,6 +18,7 @@ class OrderModel extends OrderEntity {
     required super.status,
     required super.createdAt,
     required super.updatedAt,
+    super.paymentMethod,
   });
 
   factory OrderModel.fromEntity(OrderEntity entity) {
@@ -36,6 +37,7 @@ class OrderModel extends OrderEntity {
       status: entity.status,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
+      paymentMethod: entity.paymentMethod,
     );
   }
 
@@ -60,6 +62,7 @@ class OrderModel extends OrderEntity {
       ),
       createdAt: (json['createdAt'] as Timestamp).toDate(),
       updatedAt: (json['updatedAt'] as Timestamp).toDate(),
+      paymentMethod: (json['paymentMethod'] as String?) ?? 'cod',
     );
   }
 
@@ -76,6 +79,7 @@ class OrderModel extends OrderEntity {
       'taxes': taxes,
       'total': total,
       'status': status.name,
+      'paymentMethod': paymentMethod,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
     };

@@ -34,6 +34,7 @@ void main() {
     'taxes': 5.0,
     'total': 120.0,
     'status': 'orderReceived',
+    'paymentMethod': 'cod',
     'createdAt': Timestamp.fromDate(tDate),
     'updatedAt': Timestamp.fromDate(tDate),
   };

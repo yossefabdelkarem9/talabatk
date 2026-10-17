@@ -231,6 +231,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 value: '${cart.grandTotal.toStringAsFixed(2)} ج.م',
                 isTotal: true,
               ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.orangeAccent.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.orangeAccent.withValues(alpha: 0.3)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.payments_rounded, size: 20, color: AppColors.orangeAccent),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'طريقة الدفع: نقداً عند الاستلام (كاش)',
+                        style: AppTypography.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
