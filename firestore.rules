@@ -37,6 +37,15 @@ service cloud.firestore {
         ? request.auth.token.merchantDocId : '';
     }
 
+    // BRIDGE (Spark plan): resolve merchant ownership from the merchants doc
+    // until custom claims can be set (Cloud Functions / Blaze).
+    // Phase 6 restores claim-only gating.
+    function merchantOwned(merchantId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/merchants/$(merchantId))
+        && get(/databases/$(database)/documents/merchants/$(merchantId)).data.ownerUid == request.auth.uid;
+    }
+
     // Immutable field sets (cannot be touched by owners on self-update)
     // users: role / isBanned / isActive are admin-only
     // merchants: ownerUid / isApproved / isActive are admin-only
@@ -69,17 +78,21 @@ service cloud.firestore {
     }
 
     match /restaurants/{restaurantId} {
+      // BRIDGE: the store owner edits their restaurant doc + menu.
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+        || (signedIn() && merchantOwned(restaurantId));
 
       match /menu/{menuId} {
         allow read: if true;
-        allow write: if isAdmin();
+        allow write: if isAdmin()
+          || (signedIn() && merchantOwned(restaurantId));
       }
 
       match /menu_items/{itemId} {
         allow read: if true;
-        allow write: if isAdmin();
+        allow write: if isAdmin()
+          || (signedIn() && merchantOwned(restaurantId));
       }
     }
 
@@ -100,9 +113,10 @@ service cloud.firestore {
 
       match /products/{productId} {
         allow read: if true;
-        // Ownership resolved through the parent merchant doc ownerUid claim
+        // Ownership via merchantDocId claim, or BRIDGE doc lookup.
         allow write: if isAdmin()
-          || (signedIn() && userMerchantDocId() == merchantId);
+          || (signedIn() && (userMerchantDocId() == merchantId
+                             || merchantOwned(merchantId)));
       }
     }
 
@@ -156,7 +170,9 @@ service cloud.firestore {
         return resource.data.userId == request.auth.uid;
       }
       function subMerchantRead() {
-        return isMerchant() && userMerchantDocId() == resource.data.merchantId;
+        return (isMerchant() && userMerchantDocId() == resource.data.merchantId)
+          // BRIDGE: doc-based ownership until claims deploy (Blaze).
+          || merchantOwned(resource.data.merchantId);
       }
       function subDriverRead() {
         return isDriverActor() && (

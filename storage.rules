@@ -21,15 +21,18 @@ service firebase.storage {
                         && request.resource.contentType.matches('image/.*')));
     }
     
-    // Merchant product images
-    match /merchant_products/{merchantId}/{fileName} {
+    // Merchant product images — BRIDGE: path segment is the uploader uid.
+    // Firestore docs cannot be referenced from storage rules, so ownership is
+    // enforced by the uid path; Phase 6 functions may migrate to merchantId.
+    match /merchant_products/{ownerUid}/{fileName} {
       allow read: if true;
-      allow write: if (request.auth != null && request.auth.token.merchantDocId == merchantId)
-                    || isAdmin();
-      // 5MB, images only
-      allow create: if request.resource != null
-                    && request.resource.size < 5 * 1024 * 1024
-                    && request.resource.contentType.matches('image/.*');
+      // 5MB, images only, uploader's own path only
+      allow write: if request.auth != null
+                   && request.auth.uid == ownerUid
+                   && request.resource != null
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null && request.auth.uid == ownerUid;
     }
 
     // Public Assets (Categories, Restaurant logos, Menu items)

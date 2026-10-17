@@ -110,7 +110,7 @@ class _OrdersTabState extends State<OrdersTab> {
                 Text('Customer: ${data['customerName'] ?? 'Unknown'}'),
                 Text('Address: ${data['addressText'] ?? 'Unknown'}'),
                 const SizedBox(height: 16),
-                _buildActionButtons(status, docId, context, data),
+                _buildActionButtons(status, docId, context, data['parentOrderId'] as String?),
               ],
             ),
           )
@@ -119,29 +119,29 @@ class _OrdersTabState extends State<OrdersTab> {
     );
   }
 
-  Widget _buildActionButtons(String status, String docId, BuildContext context, Map<String, dynamic> orderData) {
+  Widget _buildActionButtons(String status, String docId, BuildContext context, String? parentOrderId) {
     if (status == 'orderReceived') {
       return Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
           TextButton(
-            onPressed: () => _updateOrderStatus(docId, orderData['parentOrderId'], 'rejected', orderData),
+            onPressed: () => _updateOrderStatus(docId, parentOrderId, 'rejected'),
             child: const Text('Reject', style: TextStyle(color: Colors.red)),
           ),
           ElevatedButton(
-            onPressed: () => _updateOrderStatus(docId, orderData['parentOrderId'], 'accepted', orderData),
+            onPressed: () => _updateOrderStatus(docId, parentOrderId, 'accepted'),
             child: const Text('Accept'),
           ),
         ],
       );
     } else if (status == 'accepted') {
       return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, orderData['parentOrderId'], 'preparing', orderData),
+        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'preparing'),
         child: const Text('Prepare'),
       );
     } else if (status == 'preparing') {
       return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, orderData['parentOrderId'], 'readyForPickup', orderData),
+        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'readyForPickup'),
         child: const Text('Ready for Pickup'),
       );
     }
@@ -149,70 +149,17 @@ class _OrdersTabState extends State<OrdersTab> {
     return const SizedBox();
   }
 
-  Future<void> _updateOrderStatus(String subOrderId, String? parentOrderId, String newStatus, Map<String, dynamic> orderData) async {
-    final firestore = FirebaseFirestore.instance;
-    final batch = firestore.batch();
-
-    batch.update(firestore.collection('sub_orders').doc(subOrderId), {'status': newStatus});
-    
-    if (parentOrderId != null) {
-      // In a real multi-merchant cart, we'd need to aggregate sub_order statuses. 
-      // For now, we sync the parent order status directly to reflect progress.
-      batch.update(firestore.collection('orders').doc(parentOrderId), {'status': newStatus});
-    }
-
-    await batch.commit();
-    if (newStatus == 'readyForPickup') {
-      await _triggerDispatchEngine(subOrderId, orderData);
-    }
-  }
-
-  Future<void> _triggerDispatchEngine(String subOrderId, Map<String, dynamic> orderData) async {
-    final docRef = FirebaseFirestore.instance.collection('sub_orders').doc(subOrderId);
-    
-    // Set status to pending while searching
-    await docRef.update({'status': 'readyForPickup'});
-
-    final merchantLat = (orderData['merchantLat'] ?? 0.0).toDouble();
-    final merchantLng = (orderData['merchantLng'] ?? 0.0).toDouble();
-    final rejectedDrivers = List<String>.from(orderData['rejectedDrivers'] ?? []);
-
-    final driversSnap = await FirebaseFirestore.instance
-        .collection('drivers')
-        .where('isOnline', isEqualTo: true)
-        .get();
-
-    String? bestDriver;
-    double bestScore = -999999;
-
-    for (var doc in driversSnap.docs) {
-      if (rejectedDrivers.contains(doc.id)) continue;
-      
-      final d = doc.data();
-      final dLat = (d['lat'] ?? 0.0).toDouble();
-      final dLng = (d['lng'] ?? 0.0).toDouble();
-      final rating = (d['rating'] ?? 5.0).toDouble();
-      final workload = (d['activeOrders'] ?? 0).toInt();
-
-      // Euclidean distance proxy
-      final distSq = (merchantLat - dLat) * (merchantLat - dLat) + (merchantLng - dLng) * (merchantLng - dLng);
-      
-      // Score = Rating * 10 - distance * 100 - workload * 20
-      final score = (rating * 10) - (distSq * 1000) - (workload * 20);
-
-      if (score > bestScore) {
-        bestScore = score;
-        bestDriver = doc.id;
-      }
-    }
-
-    if (bestDriver != null) {
-      await docRef.update({
-        'notifiedDriverId': bestDriver,
-        'status': 'pendingDriverAcceptance',
-      });
-    } else {
-      await docRef.update({'status': 'driverUnavailable'});
-    }
+  Future<void> _updateOrderStatus(String subOrderId, String? parentOrderId, String newStatus) async {
+    // Parent order status is aggregated server-side (Phase 6 functions);
+    // the customer app already streams sub_orders directly.
+    await FirebaseFirestore.instance
+        .collection('sub_orders')
+        .doc(subOrderId)
+        .update({
+      'status': newStatus,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    // readyForPickup is picked up by the driver queue stream — no client-side
+    // dispatch anymore (Phase 6 functions will send targeted FCM pings).
   }
 }

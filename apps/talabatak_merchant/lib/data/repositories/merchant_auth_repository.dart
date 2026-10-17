@@ -29,11 +29,33 @@ class MerchantAuthRepository {
 
   Future<void> completeOnboarding(MerchantModel merchant) async {
     final docRef = _firestore.collection('merchants').doc(); // Auto ID for merchant
-    await docRef.set(merchant.toJson());
+    final data = merchant.toJson();
+    await docRef.set(data);
+
+    // Marketplace convention: the customer app browses `restaurants/{id}`,
+    // so the merchant's storefront lives at restaurants/{merchantDocId}.
+    await _firestore.collection('restaurants').doc(docRef.id).set({
+      'name': merchant.storeName,
+      'description': merchant.description,
+      'logoUrl': merchant.logo,
+      'rating': 4.5,
+      'reviewsCount': 0,
+      'deliveryFee': 15.0,
+      'minimumOrder': 30.0,
+      'estimatedDeliveryMinutes': 30,
+      'categoryIds': <String>[],
+      'isOpen': merchant.isOpen,
+      'latitude': merchant.latitude,
+      'longitude': merchant.longitude,
+      'address': merchant.address,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
   }
 
   Future<void> updateMerchantStatus(String merchantId, bool isOpen) async {
     await _firestore.collection('merchants').doc(merchantId).update({'isOpen': isOpen});
+    // Keep the storefront in sync with the toggle in the header.
+    await _firestore.collection('restaurants').doc(merchantId).update({'isOpen': isOpen});
   }
 
   Future<void> logout() => _auth.signOut();
