@@ -5,14 +5,14 @@
   "targets": {
     "talabatk-v3x": {
       "hosting": {
-        "merchant": [
-          "merchant-talabatk"
-        ],
         "admin": [
           "admin-talabatk"
         ],
         "driver": [
           "driver-talabatk"
+        ],
+        "merchant": [
+          "talabatk-v3x-merchant"
         ],
         "app": [
           "talabatk-v3x"
