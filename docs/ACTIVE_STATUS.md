@@ -34,7 +34,8 @@
 - ✅ `setRole` (custom claims)
 - ❌ **لا FCM حقيقي** — لا إرسال نتائج فعلي رغم ادعاءات التوثيق
 - ❌ لا Dual-Write، لا Geohash
-- ⚠️ ثغرتان في `firestore.rules`: (1) تعديل sub_order readyForPickup من أي مستخدم مسجّل (2) العميل يعدل status طلبه
+- ✅ ثغرتا `firestore.rules` أُغلقتا (مسار claim ذري للسائق + العميل onCancel فقط) — منشورة
+- ✅ `storage.rules`: مسار `merchant_products/{merchantId}` (قراءة عامة/كتابة merchant claim أو admin)
 
 ## 4) التناقضات المسجَّلة بين الوثائق القديمة (للمرجعية)
 
@@ -46,13 +47,19 @@
 ## 5) خطة الإكمال المعتمدة
 
 - المرحلة 0 ✅ — git commit + GitHub + تنظيف worktree + هذه الوثيقة
-- المرحلة 1 — مشروع Firebase جديد + flutterfire + إصلاح rules + deploy
-- المرحلة 2 — تثبيت وتجويد تطبيق العميل (COD، seed، دورة كاملة، APK+Web)
+- المرحلة 1 ✅ — مشروع **talabatk-v3x** + flutterfire ×4 + rules/indexes منشورة
+- المرحلة 2 ✅ — تثبيت العميل: analyze نظيف، **169/169 اختبار**، COD-only (entity+UI+sub_orders)،
+  seed Node (`scripts/seed_firestore.js`، 490 وثيقة: 10 فئات + 30 مطعم + 450 عنصر قائمة)،
+  إصلاح فشل native-assets (مسار SDK بمسافة → dependency_overrides path_provider)،
+  **APK release 30.5MB** + **Web منشور: https://talabatk-v3x.web.app** (hosting target `app`)
 - المرحلة 3 — بناء Driver (موقع، دورة sub_order، بطاقة ذكية url_launcher)
 - المرحلة 4 — بناء Merchant (منتجات + صور Storage + إدارة sub_orders)
 - المرحلة 5 — Admin Web (6 تبويبات + pagination)
 - المرحلة 6 — Functions حقيقية (FCM + Dispatch خلفي بـ Haversine + مهلة 45 ثانية)
 - المرحلة 7 — e2e كامل + توثيق نهائي
+- ⚠️ ملاحظات مسجلة: web_app_id مشترك بين customer/merchant/admin (مقبول MVP)؛
+  مراحل Driver/Merchant/Admin تحتاج sites منفصلة (hosting:driver/merchant/admin) قبل انتشارها؛
+  GitHub push مؤجل (gh غير مُصادق).
 
 ## 6) قواعد التوثيق من الآن فصاعداً
 
