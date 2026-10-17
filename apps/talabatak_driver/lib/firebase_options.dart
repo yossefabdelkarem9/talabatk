@@ -51,23 +51,20 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDQCxsIGZSqfEQcAbc7Y6kAwOPi_fN-iYM',
-    appId: '1:484749628014:android:d75b33d4582d3fd7d5cc7f',
-    messagingSenderId: '484749628014',
-    projectId: 'talabatk-f69de',
-    storageBucket: 'talabatk-f69de.firebasestorage.app',
+    apiKey: 'AIzaSyBBaxPtuXJO8F-EYC-LGuG10YKlcLaeTCg',
+    appId: '1:655685682029:android:9e92efe186a65a36ac5064',
+    messagingSenderId: '655685682029',
+    projectId: 'talabatk-v3x',
+    storageBucket: 'talabatk-v3x.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyDehpWt0fFOB0-fOuMYjkIFW1NosEYW8yk',
-    appId: '1:484749628014:ios:d438d08b1df2d056d5cc7f',
-    messagingSenderId: '484749628014',
-    projectId: 'talabatk-f69de',
-    storageBucket: 'talabatk-f69de.firebasestorage.app',
-    iosClientId: '484749628014-o6eg0ilbu47c84es9s2ne9sp9drrv40i.apps.googleusercontent.com',
-    iosBundleId: 'com.example.talabatk',
+    apiKey: 'AIzaSyDJT0aBip58t9jUsUCXuTCRPRCVeyA1H0w',
+    appId: '1:655685682029:ios:bbc4f4d94dae087eac5064',
+    messagingSenderId: '655685682029',
+    projectId: 'talabatk-v3x',
+    storageBucket: 'talabatk-v3x.firebasestorage.app',
+    iosBundleId: 'com.example.talabatkDriver',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyDehpWt0fFOB0-fOuMYjkIFW1NosEYW8yk',
     appId: '1:484749628014:ios:d438d08b1df2d056d5cc7f',

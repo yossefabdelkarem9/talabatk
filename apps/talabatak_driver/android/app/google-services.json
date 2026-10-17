@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "655685682029",
+    "project_id": "talabatk-v3x",
+    "storage_bucket": "talabatk-v3x.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655685682029:android:428cc39e29a27317ac5064",
+        "android_client_info": {
+          "package_name": "com.example.talabatk"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBBaxPtuXJO8F-EYC-LGuG10YKlcLaeTCg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655685682029:android:9e92efe186a65a36ac5064",
+        "android_client_info": {
+          "package_name": "com.example.talabatkd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBBaxPtuXJO8F-EYC-LGuG10YKlcLaeTCg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

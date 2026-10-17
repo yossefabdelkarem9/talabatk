@@ -1,9 +1,9 @@
 {
   "projects": {
-    "default": "talabatk-f69de"
+    "default": "talabatk-v3x"
   },
   "targets": {
-    "talabatk-f69de": {
+    "talabatk-v3x": {
       "hosting": {
         "app": [
           "app-talabatk"

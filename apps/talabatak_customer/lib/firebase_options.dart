@@ -41,33 +41,29 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyC0OcEYzadWYvaWkYj_0ra_8iDmHzxSsZQ',
-    appId: '1:484749628014:web:ec1ac1a3d686c814d5cc7f',
-    messagingSenderId: '484749628014',
-    projectId: 'talabatk-f69de',
-    authDomain: 'talabatk-f69de.firebaseapp.com',
-    storageBucket: 'talabatk-f69de.firebasestorage.app',
-    measurementId: 'G-S45NC761KS',
+    apiKey: 'AIzaSyDOT2RP5NmzIWhWJ3WVI-D0GMo4zaHwRwo',
+    appId: '1:655685682029:web:bf520499261a6118ac5064',
+    messagingSenderId: '655685682029',
+    projectId: 'talabatk-v3x',
+    authDomain: 'talabatk-v3x.firebaseapp.com',
+    storageBucket: 'talabatk-v3x.firebasestorage.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDQCxsIGZSqfEQcAbc7Y6kAwOPi_fN-iYM',
-    appId: '1:484749628014:android:d75b33d4582d3fd7d5cc7f',
-    messagingSenderId: '484749628014',
-    projectId: 'talabatk-f69de',
-    storageBucket: 'talabatk-f69de.firebasestorage.app',
+    apiKey: 'AIzaSyBBaxPtuXJO8F-EYC-LGuG10YKlcLaeTCg',
+    appId: '1:655685682029:android:428cc39e29a27317ac5064',
+    messagingSenderId: '655685682029',
+    projectId: 'talabatk-v3x',
+    storageBucket: 'talabatk-v3x.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyDehpWt0fFOB0-fOuMYjkIFW1NosEYW8yk',
-    appId: '1:484749628014:ios:d438d08b1df2d056d5cc7f',
-    messagingSenderId: '484749628014',
-    projectId: 'talabatk-f69de',
-    storageBucket: 'talabatk-f69de.firebasestorage.app',
-    iosClientId: '484749628014-o6eg0ilbu47c84es9s2ne9sp9drrv40i.apps.googleusercontent.com',
+    apiKey: 'AIzaSyDJT0aBip58t9jUsUCXuTCRPRCVeyA1H0w',
+    appId: '1:655685682029:ios:e265a9c36d8cdc7dac5064',
+    messagingSenderId: '655685682029',
+    projectId: 'talabatk-v3x',
+    storageBucket: 'talabatk-v3x.firebasestorage.app',
     iosBundleId: 'com.example.talabatk',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyDehpWt0fFOB0-fOuMYjkIFW1NosEYW8yk',
     appId: '1:484749628014:ios:d438d08b1df2d056d5cc7f',

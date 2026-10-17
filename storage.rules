@@ -21,6 +21,17 @@ service firebase.storage {
                         && request.resource.contentType.matches('image/.*')));
     }
     
+    // Merchant product images
+    match /merchant_products/{merchantId}/{fileName} {
+      allow read: if true;
+      allow write: if (request.auth != null && request.auth.token.merchantDocId == merchantId)
+                    || isAdmin();
+      // 5MB, images only
+      allow create: if request.resource != null
+                    && request.resource.size < 5 * 1024 * 1024
+                    && request.resource.contentType.matches('image/.*');
+    }
+
     // Public Assets (Categories, Restaurant logos, Menu items)
     match /assets/{allPaths=**} {
       allow read: if true;

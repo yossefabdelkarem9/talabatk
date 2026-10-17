@@ -1,16 +1,48 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Admin check helper
+
+    // ─────────────────────────────────────────────────────────────────
+    // Helpers (Custom Claims based RBAC)
+    // ─────────────────────────────────────────────────────────────────
+    function signedIn() {
+      return request.auth != null;
+    }
+
     function isAdmin() {
       return request.auth != null && request.auth.token.admin == true;
     }
 
+    function isDriver() {
+      return request.auth != null && request.auth.token.driver == true;
+    }
+
+    function isMerchant() {
+      return request.auth != null && request.auth.token.merchant == true;
+    }
+
+    // Merchant doc id granted via setRole({role:'merchant', merchantDocId: ...})
+    function userMerchantDocId() {
+      return request.auth != null && request.auth.token.merchantDocId != null
+        ? request.auth.token.merchantDocId : '';
+    }
+
+    // Immutable field sets (cannot be touched by owners on self-update)
+    // users: role / isBanned / isActive are admin-only
+    // merchants: ownerUid / isApproved / isActive are admin-only
+    // drivers: isApproved / isBanned / isActive / rating / completedDeliveries are admin-system-only
+
     // ─────────────────────────────────────────────────────────────────
-    // Users Collection
+    // users
     // ─────────────────────────────────────────────────────────────────
     match /users/{uid} {
-      allow read, write: if request.auth.uid == uid || isAdmin();
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow update: if isAdmin()
+        || (request.auth.uid == uid
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['role', 'isBanned', 'isActive']));
+      allow delete: if isAdmin();
 
       match /addresses/{addressId} {
         allow read, write: if request.auth.uid == uid || isAdmin();
@@ -18,7 +50,8 @@ service cloud.firestore {
     }
 
     // ─────────────────────────────────────────────────────────────────
-    // Public Collections
+    // Public catalog (read: world, write: admin)
+    // NOTE: both legacy /menu and current /menu_items sub-paths allowed
     // ─────────────────────────────────────────────────────────────────
     match /categories/{categoryId} {
       allow read: if true;
@@ -33,66 +66,160 @@ service cloud.firestore {
         allow read: if true;
         allow write: if isAdmin();
       }
-    }
 
-    match /merchants/{merchantId} {
-      // Allow reading only if active/approved, unless owner or admin
-      allow read: if true; 
-      allow write: if request.auth.uid == merchantId || isAdmin();
-
-      match /products/{productId} {
+      match /menu_items/{itemId} {
         allow read: if true;
-        allow write: if request.auth.uid == merchantId || isAdmin();
+        allow write: if isAdmin();
       }
     }
 
+    // ─────────────────────────────────────────────────────────────────
+    // merchants (store profiles) — doc id is NOT the uid;
+    // ownership link is ownerUid field + merchantDocId claim
+    // ─────────────────────────────────────────────────────────────────
+    match /merchants/{merchantId} {
+      allow read: if true;
+      // Self-registration of a store by a signed-in user (pending approval)
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['ownerUid', 'isApproved', 'isActive']));
+      allow delete: if isAdmin();
+
+      match /products/{productId} {
+        allow read: if true;
+        // Ownership resolved through the parent merchant doc ownerUid claim
+        allow write: if isAdmin()
+          || (signedIn() && userMerchantDocId() == merchantId);
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // drivers — doc id IS the uid
+    // ─────────────────────────────────────────────────────────────────
     match /drivers/{driverId} {
       allow read: if true;
-      allow write: if request.auth.uid == driverId || isAdmin();
+      allow create: if (request.auth.uid == driverId && isDriver()) || isAdmin();
+      allow update: if isAdmin()
+        || (request.auth.uid == driverId
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['isApproved', 'isBanned', 'isActive',
+                         'rating', 'completedDeliveries', 'totalEarnings']));
+      allow delete: if isAdmin();
     }
 
     // ─────────────────────────────────────────────────────────────────
-    // Orders Collection
+    // orders (parent order)
     // ─────────────────────────────────────────────────────────────────
     match /orders/{orderId} {
-      // Customer reads their own, Admin reads all
-      allow read: if request.auth.uid == resource.data.userId || isAdmin();
-      allow create: if request.auth.uid == request.resource.data.userId;
-      allow update: if request.auth.uid == resource.data.userId || isAdmin();
+      allow read: if signedIn() && (
+        resource.data.userId == request.auth.uid
+        || isAdmin()
+        || (isDriver() && resource.data.driverIds != null
+            && resource.data.driverIds.hasAny([request.auth.uid]))
+        || (isMerchant() && resource.data.merchantIds != null
+            && resource.data.merchantIds.hasAny([userMerchantDocId()]))
+      );
+      allow create: if signedIn() && request.auth.uid == request.resource.data.userId;
+      // Customer may ONLY cancel (status → 'cancelled') and never others:
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'updatedAt'])
+            && request.resource.data.status == 'cancelled'
+            && resource.data.status in ['pending', 'orderPlaced', 'orderReceived', 'accepted'])
+        || (isDriver() && resource.data.driverIds != null
+            && resource.data.driverIds.hasAny([request.auth.uid])
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'updatedAt']));
       allow delete: if isAdmin();
     }
 
+    // ─────────────────────────────────────────────────────────────────
+    // sub_orders (merchant child orders + dispatch)
+    // ─────────────────────────────────────────────────────────────────
     match /sub_orders/{subOrderId} {
-      // Driver can read if assigned or if status is readyForPickup
-      // Merchant can read their own
-      // Customer can read their own
-      allow read: if request.auth.uid == resource.data.userId || 
-                     request.auth.uid == resource.data.merchantId ||
-                     request.auth.uid == resource.data.driverId ||
-                     resource.data.status == 'readyForPickup' ||
-                     isAdmin();
-      allow create: if request.auth.uid == request.resource.data.userId || isAdmin();
-      // Only merchant, driver, or admin can update status
-      allow update: if request.auth.uid == resource.data.merchantId ||
-                       request.auth.uid == resource.data.driverId ||
-                       (resource.data.status == 'readyForPickup' && request.auth.uid != null) ||
-                       isAdmin();
+      function subOwnerRead() {
+        return resource.data.userId == request.auth.uid;
+      }
+      function subMerchantRead() {
+        return isMerchant() && userMerchantDocId() == resource.data.merchantId;
+      }
+      function subDriverRead() {
+        return isDriver() && (
+          resource.data.driverId == request.auth.uid
+          || resource.data.notifiedDriverId == request.auth.uid
+        );
+      }
+
+      allow read: if signedIn() && (
+        subOwnerRead() || subMerchantRead() || subDriverRead() || isAdmin()
+      );
+
+      allow create: if signedIn() && (
+        request.auth.uid == request.resource.data.userId || isAdmin()
+      );
+
+      // Customer — read-only. No writes at all (cancel happens on parent order).
+      // Merchant — owns transitions before readyForPickup (accept/reject/prepare).
+      // Driver  — two narrow paths only:
+      //   1) ATOMIC CLAIM: unassigned + readyForPickup → driverAssigned (accept)
+      //   2) nototedDriver self-reject: only rejectedDrivers/notifiedDriverId keys
+      //   3) assigned driver progress keys only
+      allow update: if isAdmin()
+        || (subMerchantRead()
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['userId', 'merchantId', 'items', 'totals',
+                         'totalAmount', 'deliveryFee', 'subtotal']))
+        || (
+          isDriver()
+          && resource.data.status == 'readyForPickup'
+          && resource.data.driverId == null
+          && request.resource.data.status == 'driverAssigned'
+          && request.resource.data.driverId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'driverId', 'notifiedDriverId', 'updatedAt'])
+        )
+        || (
+          isDriver()
+          && resource.data.notifiedDriverId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['rejectedDrivers', 'notifiedDriverId', 'updatedAt'])
+        )
+        || (
+          isDriver()
+          && resource.data.driverId == request.auth.uid
+          && resource.data.driverId != null
+          && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['userId', 'merchantId', 'items', 'totals',
+                       'totalAmount', 'deliveryFee', 'subtotal',
+                       'rejectedDrivers'])
+        );
       allow delete: if isAdmin();
     }
 
     // ─────────────────────────────────────────────────────────────────
-    // Cart Collection (future phase)
+    // carts (per user)
     // ─────────────────────────────────────────────────────────────────
-
     match /carts/{userId} {
-      allow read, write: if request.auth.uid == userId;
+      allow read, write: if request.auth.uid == userId || isAdmin();
     }
 
     // ─────────────────────────────────────────────────────────────────
-    // System Collections
+    // System collections — Admin/Functions only (Admin SDK bypasses rules)
     // ─────────────────────────────────────────────────────────────────
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // written by Functions (Admin SDK)
+    }
 
-    // Deny all other collections by default
+    match /driver_pings/{pingId} {
+      allow read, write: if isDriver() || isAdmin();
+    }
+
+    // Deny all else
     match /{document=**} {
       allow read, write: if false;
     }
