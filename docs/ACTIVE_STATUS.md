@@ -37,14 +37,26 @@
 - ✅ ثغرتا `firestore.rules` أُغلقتا (مسار claim ذري للسائق + العميل onCancel فقط) — منشورة
 - ✅ `storage.rules`: مسار `merchant_products/{merchantId}` (قراءة عامة/كتابة merchant claim أو admin)
 
-## 4) التناقضات المسجَّلة بين الوثائق القديمة (للمرجعية)
+## 4) ملاحظات المرحلة 3 (Driver) — سجَّلت بالتفصيل
+
+- **Blaze مطلوب لنشر Functions** (`registerDriver` مكتوبة في `functions/index.js`) — المشروع Spark.
+  اعتمدنا bridge مؤقت: `drivers/{uid}` يُنشأ ذاتيًا + `isDriverActor()` في rules (doc-existing بدل claims) —
+  **يرجع النظام claims-only في المرحلة 6** عند نشر functions.
+- الفرد للسائق: `com.example.talabatkd` (كما سجّله flutterfire مع Firebase) — أُزيل `com.talabatak.talabatak_driver`.
+- `GRADLE_USER_HOME` = `D:\gradle_home` (قرص C امتلأ 0KB) — setx دائم + للجلسة.
+- `android/gradle.properties` للسائق: desugaring + multiDex + kotlin.incremental=false
+  (حل "Could not close incremental caches") + workers=1.
+- قرص C: 6.4GB فاض فقط — نظّف قبل أي بناء كبير.
+- السائق: لا اختبارات بعد (تسجل كفجوة خاتمة شبكي).
+
+## 5) التناقضات المسجَّلة بين الوثائق القديمة (للمرجعية)
 
 - أرقام الاختبارات المتناقضة: 133 (STABILIZATION) / 168 (CART_V2) / 169 (README)
 - ثلاث خوارزميات Dispatch متضاربة (docs\ وv2_architecture\ والكود)
 - قاعدة "مطعم واحد للسلة" (تقارير قديمة) مقابل multi-merchant (الكود الفعلي)
 - ادعاء "Reverse Geocoding منفذ" (PORTFOLIO) مقابل حقيقيته: إحداثيات خام
 
-## 5) خطة الإكمال المعتمدة
+## 6) خطة الإكمال المعتمدة
 
 - المرحلة 0 ✅ — git commit + GitHub + تنظيف worktree + هذه الوثيقة
 - المرحلة 1 ✅ — مشروع **talabatk-v3x** + flutterfire ×4 + rules/indexes منشورة
@@ -52,7 +64,7 @@
   seed Node (`scripts/seed_firestore.js`، 490 وثيقة: 10 فئات + 30 مطعم + 450 عنصر قائمة)،
   إصلاح فشل native-assets (مسار SDK بمسافة → dependency_overrides path_provider)،
   **APK release 30.5MB** + **Web منشور: https://talabatk-v3x.web.app** (hosting target `app`)
-- المرحلة 3 — بناء Driver (موقع، دورة sub_order، بطاقة ذكية url_launcher)
+- المرحلة 3 ✅ — تثبيت السائق (تفاصيل قسم 3س أدناه)
 - المرحلة 4 — بناء Merchant (منتجات + صور Storage + إدارة sub_orders)
 - المرحلة 5 — Admin Web (6 تبويبات + pagination)
 - المرحلة 6 — Functions حقيقية (FCM + Dispatch خلفي بـ Haversine + مهلة 45 ثانية)
@@ -61,7 +73,7 @@
   مراحل Driver/Merchant/Admin تحتاج sites منفصلة (hosting:driver/merchant/admin) قبل انتشارها؛
   GitHub push مؤجل (gh غير مُصادق).
 
-## 6) قواعد التوثيق من الآن فصاعداً
+## 7) قواعد التوثيق من الآن فصاعداً
 
 1. ملف توثيقي واحد لكل ميزة — لا إصدارات مضاعفة
 2. رقم إنجاز يُذكر فقط بعد تشغيل مثبت (test/build/analyze output)
