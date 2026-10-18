@@ -273,7 +273,6 @@ class _DriverOrdersScreenState extends State<DriverOrdersScreen> {
         transaction.update(docRef, {
           'status': 'driverAssigned',
           'driverId': driverId,
-          'driverName': FirebaseAuth.instance.currentUser?.displayName ?? '',
           'notifiedDriverId': FieldValue.delete(),
         });
 
