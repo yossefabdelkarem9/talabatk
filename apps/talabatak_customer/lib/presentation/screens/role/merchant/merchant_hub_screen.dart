@@ -23,6 +23,11 @@ class _MerchantHubScreenState extends State<MerchantHubScreen> {
   String get _uid => FirebaseAuth.instance.currentUser!.uid;
 
   Future<void> _toggleOpen(bool val, String merchantId) async {
+    // Keep merchants/{id} and the storefront restaurants/{id} in sync.
+    await FirebaseFirestore.instance
+        .collection('merchants')
+        .doc(merchantId)
+        .update({'isOpen': val});
     await FirebaseFirestore.instance
         .collection('restaurants')
         .doc(merchantId)
@@ -48,9 +53,10 @@ class _MerchantHubScreenState extends State<MerchantHubScreen> {
         ],
       ),
       body: StreamBuilder<QuerySnapshot>(
-        // Live ownership stream: session-level, cheap (limit 1).
+        // Live ownership stream from merchants/{docId} (ownerUid rule);
+        // the storefront lives at restaurants/{docId}.
         stream: FirebaseFirestore.instance
-            .collection('restaurants')
+            .collection('merchants')
             .where('ownerUid', isEqualTo: _uid)
             .limit(1)
             .snapshots(),
@@ -79,10 +85,11 @@ class _MerchantHubScreenState extends State<MerchantHubScreen> {
           final merchantDoc = docs.first;
           final merchantId = merchantDoc.id;
           final merchantData = merchantDoc.data() as Map<String, dynamic>;
-          final storeName = merchantData['name'] ??
-              merchantData['storeName'] ??
+          final storeName = merchantData['storeName'] ??
+              merchantData['name'] ??
               'متجري';
           final isOpen = merchantData['isOpen'] as bool? ?? true;
+          final isApproved = merchantData['isApproved'] as bool? ?? false;
 
           return Column(
             children: [
@@ -95,7 +102,9 @@ class _MerchantHubScreenState extends State<MerchantHubScreen> {
                 ),
                 title: Text(storeName,
                     style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('تحكم في استقبال الطلبات'),
+                subtitle: Text(isApproved
+                    ? ' المحل معتمد — تحكم في استقبال الطلبات'
+                    : ' بانتظار اعتماد الإدارة'),
                 trailing: Switch(
                   value: isOpen,
                   onChanged: (val) => _toggleOpen(val, merchantId),
