@@ -113,7 +113,9 @@
   https://talabatk-v3x-merchant.web.app (hosting target `merchant`)
 - المرحلة 5 ✅ — Admin Web كامل: تسجيل دخول + بوابة claim `admin` + 6 تبويبات (التجار/السائقين/
   العملاء/الطلبات/سجل الأحداث/المؤشرات) مع Pagination — **منشور: https://talabatk-v3x-admin.web.app**
-  (قائمة hostings: app→talabatk-v3x، merchant→talabatk-v3x-merchant، admin→talabatk-v3x-admin).
+  (hostings: app→talabatk-v3x، merchant→talabatk-v3x-merchant (إحالة للموحد)،
+  driver→talabatk-v3x-driver (إحالة للموحد — القديم driver-talabatk كان خارج المشروع 403)،
+  admin→talabatk-v3x-admin، report→talabatk-v3x-report).
 - **المرحلة U ✅ — التطبيق الموحد (قرار مالك معتمد): تطبيق واحد لكل الأدوار مبني على
   تطبيق العميل.** التفاصيل الكاملة في `docs/PHASE_LOG.md` §8:
   - U1 ✅ أساس: RoleResolver + RouteGuard بالأدوار + UnifiedAuthScreen + شعار نصي
@@ -126,6 +128,19 @@
     مع docs مرتبطة (users/drivers/merchants/restaurants+3 أصناف) — idempotent script.
   - U5 ✅ QA: analyze نظيف + 169/169؛ **APK موحد 68MB**؛ **Web موحد منشور:
     https://talabatk-v3x.web.app** (يخدم كل الأدوار). commitsU: `43251c9→2230370→0096f95→b21a21b`.
+- **المرحلة U6 ✅ (18 أكتوبر 2026) — إكمال + محاكاة + تقرير منشور:**
+  - **إصلاح جوهري:** كتالوج التاجر كان يكتب `restaurants/{id}/menu_items` بينما
+    العميل يقرأ `merchants/{id}/products` (وراء فقر Code comment قديم) — تم التوحيد.
+  - **محاكاة:** فئة `cat_supermarket` 🛒 + 18 مطعماً + 4 سوبر ماركت (366 عنصراً)
+    في `merchants` + مرايا `restaurants` — `scripts/seed_stores.js` (idempotent)؛
+    تحقق `scripts/verify_seed.js` **14/14 ✅**.
+  - **حسابات (7 + أدمن):** عميلان بعناوين افتراضية، سائقان، ثلاثة تجار بكشري/بيتزا/
+    سوبر ماركت مرتبطين `ownerUid` — كلمة `Test@1234` للجميع.
+  - **فهارس:** `merchants: isApproved+isOpen→rating↓` نُشر — «الأكثر رواجاً» يعمل
+    (top rating 4.9).
+  - **hosting:** موقع `talabatk-v3x-report` (**التقرير المفصل المنشور**) + موقع
+    `talabatk-v3x-driver` (القديم كان 403 خارج المشروع) + إحالات سائق/تاجر → الموحد.
+  - APK split-per-abi: 28.8/30.9/32.4MB. التحليل نظيف + 169/169.
 - المرحلة 6 — Functions حقيقية (FCM + Dispatch خلفي بـ Haversine + مهلة 45 ثانية)
 - المرحلة 7 — e2e كامل + توثيق نهائي
 - ⚠️ ملاحظات مسجلة: web_app_id مشترك بين customer/merchant/admin (مقبول MVP)؛

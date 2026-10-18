@@ -9,13 +9,16 @@
           "talabatk-v3x-admin"
         ],
         "driver": [
-          "driver-talabatk"
+          "talabatk-v3x-driver"
         ],
         "merchant": [
           "talabatk-v3x-merchant"
         ],
         "app": [
           "talabatk-v3x"
+        ],
+        "report": [
+          "talabatk-v3x-report"
         ]
       }
     }

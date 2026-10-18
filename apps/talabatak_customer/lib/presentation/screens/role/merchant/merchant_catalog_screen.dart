@@ -5,8 +5,10 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:talabatak_customer/data/models/menu_item_model.dart';
 
-/// Merchant catalog backed by restaurants/{merchantId}/menu_items — the exact
-/// collection the customer app streams, so saved items appear immediately.
+/// Merchant catalog backed by merchants/{merchantId}/products — the exact
+/// sub-collection the customer app streams (MenuItemRepositoryImpl reads
+/// merchants/*′/products), so saved items appear immediately in the
+/// customer storefront.
 class MerchantCatalogScreen extends StatelessWidget {
   const MerchantCatalogScreen({
     super.key,
@@ -20,9 +22,9 @@ class MerchantCatalogScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final menuRef = FirebaseFirestore.instance
-        .collection('restaurants')
+        .collection('merchants')
         .doc(merchantId)
-        .collection('menu_items');
+        .collection('products');
 
     return Stack(
       children: [
@@ -121,9 +123,9 @@ class MerchantCatalogScreen extends StatelessWidget {
     if (result == null) return;
     final (action, item) = result;
     final menuRef = FirebaseFirestore.instance
-        .collection('restaurants')
+        .collection('merchants')
         .doc(merchantId)
-        .collection('menu_items');
+        .collection('products');
 
     switch (action) {
       case _MenuItemAction.save:

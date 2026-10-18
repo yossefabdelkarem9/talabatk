@@ -213,12 +213,61 @@
 
 ---
 
-## 9) المتبقي (مناسب قبل المرحلة 6/7)
+## 9) المرحلة U6 — إكمال + محاكاة كاملة + تقرير منشور (18 أكتوبر 2026)
+
+### 9.1) اكتشاف وإصلاح جوهري: مسار الكتالوج
+- **الاكتشاف:** العميل يقرأ القوائم من `merchants/{id}/products`
+  (`MenuItemRepositoryImpl` تنفيذياً) بينما كتالوج التاجر يكتب في
+  `restaurants/{id}/menu_items` → قوائم فارغة في التطبيق فعلياً.
+- **الإصلاح:** توحيد المسار المعتمد `merchants/{id}/products` في الكتالوج الموحد
+  وفي كل السكربتات؛ `restaurants/{id}` + `menu_items` تُزرع كمرآة توافق فقط.
+- التوثيق: التعليق العتيق في `menu_item_repository_impl.dart` يخالف الكود —
+  المسار المنفذ هو `merchants/*/products` (موثق دون تعديل الكود).
+
+### 9.2) محاكاة: سوبر ماركت + مطاعم
+- `scripts/store_templates.js`: استخراج `MENU_TEMPLATES` من `seed_firestore.js`
+  (runtime regex + eval — مزامنة تلقائية) + تمبلت بقالة 24 صنفاً + 11 فئة
+  (شاملة `cat_supermarket` 🛒 sort 11).
+- `scripts/seed_stores.js` (idempotent، firebase-admin): 18 مطعماً
+  (`mch_r01..r18`) + 4 سوبر ماركت (`mch_s01..s04`) + مرايا `restaurants` —
+  366 عنصراً؛ حقول كاملة `isApproved/storeType/storeName/rating/deliveryFee/...`.
+- `scripts/verify_seed.js`: يحاكي أشكال استعلامات التطبيق بالضبط — 14/14 ✅.
+
+### 9.3) حسابات المحاكاة (7 + أدمن)
+- `create_test_accounts.js` مُوسّع: عميلان (بعناوين افتراضية)، سائقان
+  (أونلاين/أوفلاين)، ثلاثة تجار (كشري/بيتزا/سوبر ماركت) مرتبطين بـ
+  `merchants.ownerUid==uid` مع منيو صحيح المسار. كل كلمات المرور `Test@1234`.
+- الأدمن الحقيقي كما هو (`yossef7744ah@gmail.com` / claim admin).
+
+### 9.4) فهارس
+- إضافة `merchants: isApproved+isOpen→rating↓` (الأكثر رواجاً) و
+  `isApproved+storeType→rating↓`؛ نشر `firestore:indexes` والتحقق بعد اكتمال
+  البناء (top rating 4.9 في استعلام الأكثر رواجاً ✅).
+
+### 9.5) مواقع hosting
+- إنشاء موقعين جدد داخل المشروع: `talabatk-v3x-report` (هدف `report`) و
+  `talabatk-v3x-driver` (هدف `driver` بعد أنهيار الهدف القديم 403 — كان
+  `driver-talabatk` تابعاً لمشروع آخر لا نملك صلاحية عليه).
+- إحالة سائق/تاجر: صفحة عربية مع meta refresh → `https://talabatk-v3x.web.app`.
+- **التقرير المنشور:** https://talabatk-v3x-report.web.app (HTML مُنسّق RTL،
+  ومصاحب نصي `docs/UNIFIED_REPORT.md`).
+- نشر شمل: app (بناء建设单位 web جديد) + merchant + driver + report (كلها 200 OK).
+
+### 9.6) قياسات بناء
+- APK split-per-abi: 28.8 / **30.9** / 32.4MB (+ universal 68MB).
+- `flutter analyze` نظيف + **169/169 اختبار** + فحص روابط 200 ×4.
+
+**Commits U6:** إصلاح كتالوج + قوالب/سكربتات + حسابات موسّعة + فهارس + إحالات +
+تقرير + وثائق (انظر git log بعد commit هذه المرحلة).
+
+---
+
+## 10) المتبقي (مناسب قبل المرحلة 6/7)
 
 1. **ترقية Blaze** لنشر Functions: `registerDriver`، عودة rules إلى claims-only، FCM،
    Dispatch (Haversine + مهلة 45 ث).
-2. تغيير باسورد الأدمن المؤقت بعد أول دخول.
-3. Driver & Merchant: لا اختبارات (فجوة قياسات).
+2. تغيير باسورد الأدمن المؤقت بعد أول دخول (`Talabatk@2026!` — حرج).
+3. Driver & Merchant: لا اختبارات وحدات خاصة بها داخل التطبيق الموحد (فجوة قياسات).
 4. تبويب المستخدمين `role == "customer"` يعمل مع limit فقط؛ عند إضافة orderBy نصنع
    composite index في `firestore.indexes.json` وننشره.
 

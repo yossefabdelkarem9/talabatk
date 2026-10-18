@@ -59,6 +59,15 @@
           "destination": "/index.html"
         }
       ]
+    },
+    {
+      "target": "report",
+      "public": "hosting/report",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ]
     }
   ],
   "firestore": {
