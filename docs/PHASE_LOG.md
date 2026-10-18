@@ -158,7 +158,62 @@
 - الإدارة: https://talabatk-v3x-admin.web.app
 - باسورد الأدمن المؤقت في (6.1) — غيّره فور الدخول.
 
-## 8) المتبقي (مناسب قبل المرحلة 6/7)
+## 8) المرحلة U — التطبيق الموحد (TALABATK Unified)
+
+> قرار موثّق من المالك: **تطبيق واحد لكل الأدوار** مبني على قاعدة تطبيق العميل
+> (`talabatak_customer`)، مع شعار نصي فخم مؤقت، وإيقاف الاستضافة المنفصلة للمكاتب
+> القديمة تدريجياً (الإدارة تظل كونسول ويب مستقلاً حياً).
+
+### 8.1) U1 — الأساس (commit `43251c9`)
+- `RoleResolver` (`lib/core/services/role_resolver.dart`): claim `admin` →
+  `merchants` بشرط `ownerUid==uid` → `drivers/{uid}` → عميل. يُستدعى مرة بالجلسة
+  من Splash بعد `initialize()` وبنتيجه `authProvider.userRole`.
+- `RouteGuard` موجه بالأدوار: admin→`/admin`، merchant/store→`/merchant`،
+  driver→`/driver`، العميل→`/home`؛ حماية تبادل العبرة بين الهباات.
+- `UnifiedAuthScreen`: تبويبَي دخول/تسجيل لكل الأدوار (بديل شاشة الدخول).
+- `TalabatkLogo` (شعار نصي «طلباتك» + TALABATK) — قائم للتبديل بلاتيف.
+- `lightTheme` كامل + `ThemeController` (داكن افتراضي) + `SharedSettingsScreen`
+  (بطاقة دور، مظهر، إعادة تعيين كلمة المرور، تعديل الملف، خروج).
+- routes جديدة: `/driver` `/merchant` `/admin` `/settings`. **169/169 اختبار ناجح.**
+
+### 8.2) U2 — نقل الأدوار (commit `2230370`)
+- **السائق:** `role/driver/driver_orders_screen.dart` — طابور `readyForPickup`
+  عبر يابسة على الجسر، استلام Atomic Transaction، أزرار مراحل التسليم، اتصال/
+  واتساب/ملاحة، + `driver_history_screen.dart` (سجل ومحفظة 15 ج.م/تسليم).
+- **GPS سايق:** `Geolocator` بتيار 10م → `drivers/{uid}` (lat/lng/isOnline/
+  isAvailable) بـ set+merge — مصدر التتبع الحي للعميل.
+- **التاجر:** `role/merchant/merchant_hub_screen.dart` دخلاء عبر يابسة
+  `merchants` بشرط `ownerUid` (مطابق لجسر القواعد)، مفتاح `isOpen` يزامن
+  `merchants` و `restaurants` معاً، مؤشرات + طلبات + `merchant_catalog_screen.dart`
+  (كتالوج `restaurants/{id}/menu_items` — نفس مبدلة العميل + رفع صور Storage).
+- **الإدارة:** نقل شبه حرفي: `admin_panel_screen` + 6 تبويبات +
+  `paginated_stream_list` إلى `presentation/screens/role/admin/` و `widgets/common/`.
+
+### 8.3) U3 — التتبع الحي (commit `0096f95`)
+- تفويض المشهد الأمني للمواءم: ملاك دفرة claim مسبقاً — عزل انتخاب السائق
+  على مفتاح `driverName` خارج قائمة `hasOnly` المسموحة — أُلغي.
+- التتبع الحي موثّق مدمجاً سابقاً في العميل: `order_details_screen.dart` يقرأ
+  `sub_orders.{parentOrderId}` → `driverId` → يداوم `drivers/{id}` ويَعرض
+  flutter_map بعلامتي سائق+عميل، وتُطلع خطوة زمنية عربية (`nameAr`).
+
+### 8.4) U4 — حسابات الاختبار (commit `b21a21b`)
+- `scripts/create_test_accounts.js` (firebase-admin عبر SA — idempotent):
+  - `customer@talabatk.app` / `driver@talabatk.app` / `merchant@talabatk.app`
+    كلمة المرور `Test@1234` — موثّقون `emailVerified=true` من البداية.
+  - `users/{uid}` لكل حساب + `drivers/{uid}` (تصح virtus isDriverActor) +
+    `merchants/{uid}` و `restaurants/{uid}` متطابقة + 3 عناصر قائمة.
+- الأدمن الحقيقي: `yossef7744ah@gmail.com` (claim `admin=true`).
+
+### 8.5) U5 — QA + البناء + النشر
+- `flutter analyze` نظيف + **169/169 اختبار ناجح**.
+- APK موحّد release: `build\app\outputs\flutter-apk\app-release.apk` (**68MB**
+  — كل ABIs؛ استعمل `--split-per-abi` لاحقاً لتقليص الحجم).
+- **Web موحّد منشور: https://talabatk-v3x.web.app** (200 OK) — يخدم كل الأدوار.
+- مجموعات commitsU: `43251c9` → `2230370` → `0096f95` → `b21a21b`.
+
+---
+
+## 9) المتبقي (مناسب قبل المرحلة 6/7)
 
 1. **ترقية Blaze** لنشر Functions: `registerDriver`، عودة rules إلى claims-only، FCM،
    Dispatch (Haversine + مهلة 45 ث).
@@ -169,4 +224,5 @@
 
 ---
 
-**التالي: المرحلة 6/7 — الرجوع إلى claims-only بعد Blaze + FCM + Dispatch + e2e كامل.**
+**التالي: المرحلة 6/7 — الرجوع إلى claims-only بعد Blaze + FCM + Dispatch + e2e كامل،
+مع اعتبار التطبيق الموحد هو القاعدة الوحيدة للعملاء (سائق/تاجر/عميل/إدارة).**

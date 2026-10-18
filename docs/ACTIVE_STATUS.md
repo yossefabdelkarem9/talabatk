@@ -22,10 +22,11 @@
 
 | التطبيق | ملفات dart | الحالة الفعلية |
 |---|---|---|
-| Customer | 156 (+28 اختبار) | **الأصل الصلب**: Clean Architecture، سلة multi-merchant، orders/sub_orders، COD، عربي RTL، Crashlytics/Analytics |
-| Driver | 10 | هيكل أولي: login + شاشة رئيسية + سجل — لا تحديث موقع فعلي |
-| Merchant | 17 | هيكل أولي: login + منتجات + تبويبات — رفع الصور ووظائف الطلبات ناقصة |
-| Admin | 3 | main.dart + metrics_tab فقط — Web فقط (بلا android/ios عمداً) |
+| **Unified (talabatak_customer قاعدته)** | +14 ملف U1–U4 | **الحالة الصلبة الجديدة**: كل الأدوار في تطبيق واحد — دخول موحّد، تسكين بأدوار، تتبع حي، حسابات تجريبية |
+| Customer | 156 (+28 اختبار) | الأساس الأصلي: Clean Architecture، سلة multi-merchant، orders/sub_orders، COD، عربي RTL، Crashlytics/Analytics |
+| Driver | 10 | أرشيف — الوحدة منتقلة إلى TALABATK Unified (/driver) |
+| Merchant | 17 | أرشيف — الوحدة منتقلة إلى TALABATK Unified (/merchant) |
+| Admin | 3 | كونسول ويب نشط كمنفرد (منشور) — ووحدة مكافئة داخل التطبيق الموحد (/admin) |
 
 ## 3) Backend (functions/index.js + rules)
 
@@ -110,14 +111,27 @@
 - المرحلة 4 ✅ — Merchant كامل (كاطالوج `restaurants/{id}/menu_items` + صور Storage + إدارة sub_orders
   دون كتابة على parent orders + `merchantOwned()` bridge في rules) — APK 18.8MB + Web
   https://talabatk-v3x-merchant.web.app (hosting target `merchant`)
-- المرحلة 5 ✅ — Admin Web كامل: تسجيل دخول + بوابة claim `admin` + 6 تبويبات (الجار/السائقين/
+- المرحلة 5 ✅ — Admin Web كامل: تسجيل دخول + بوابة claim `admin` + 6 تبويبات (التجار/السائقين/
   العملاء/الطلبات/سجل الأحداث/المؤشرات) مع Pagination — **منشور: https://talabatk-v3x-admin.web.app**
   (قائمة hostings: app→talabatk-v3x، merchant→talabatk-v3x-merchant، admin→talabatk-v3x-admin).
+- **المرحلة U ✅ — التطبيق الموحد (قرار مالك معتمد): تطبيق واحد لكل الأدوار مبني على
+  تطبيق العميل.** التفاصيل الكاملة في `docs/PHASE_LOG.md` §8:
+  - U1 ✅ أساس: RoleResolver + RouteGuard بالأدوار + UnifiedAuthScreen + شعار نصي
+    TalabatkLogo + lightTheme/ThemeController + SharedSettingsScreen — 169/169.
+  - U2 ✅ نقل وحدات السائق (طابور+استلام atomic+GPS↦`drivers/{uid}`+تسليم متدرج+سجل/محفظة)،
+    التاجر (merchants ownerUid + مفتاح isOpen متزامن + كتالوج مشترك schema)، الإدارة (Rail+6 تبويبات).
+  - U3 ✅ تتبع حي: العميل يقرأ `sub_orders`→`drivers/{id}` بعلامة flutter_map + خط زمني عربي؛
+    إصلاح مفاتيح الاستلام لمطابقة القواعد (commit `0096f95`).
+  - U4 ✅ حسابات تجريبية: `customer@ / driver@ / merchant@talabatk.app` (كلمة `Test@1234`)
+    مع docs مرتبطة (users/drivers/merchants/restaurants+3 أصناف) — idempotent script.
+  - U5 ✅ QA: analyze نظيف + 169/169؛ **APK موحد 68MB**؛ **Web موحد منشور:
+    https://talabatk-v3x.web.app** (يخدم كل الأدوار). commitsU: `43251c9→2230370→0096f95→b21a21b`.
 - المرحلة 6 — Functions حقيقية (FCM + Dispatch خلفي بـ Haversine + مهلة 45 ثانية)
 - المرحلة 7 — e2e كامل + توثيق نهائي
 - ⚠️ ملاحظات مسجلة: web_app_id مشترك بين customer/merchant/admin (مقبول MVP)؛
   مراحل Driver/Merchant/Admin تحتاج sites منفصلة (hosting:driver/merchant/admin) قبل انتشارها؛
-  GitHub push مؤجل (gh غير مُصادق).
+  GitHub push مؤجل (gh غير مُصادق)؛ التطبيقات المنفصلة القديمة الآن مرجع أرشيفي —
+  **العمل يبدأ من التطبيق الموحد فقط**؛ APK الموحد 68MB لأنه بلا split-per-abi.
 
 ## 7) قواعد التوثيق من الآن فصاعداً
 
