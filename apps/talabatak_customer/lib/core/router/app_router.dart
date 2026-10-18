@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talabatak_customer/core/constants/route_constants.dart';
-import 'package:talabatak_customer/core/theme/app_colors.dart';
-import 'package:talabatak_customer/core/theme/app_typography.dart';
 import 'package:talabatak_customer/core/logger/app_logger.dart';
 import 'package:talabatak_customer/domain/entities/address_entity.dart';
 import 'package:talabatak_customer/presentation/providers/auth_provider.dart';
@@ -31,7 +29,10 @@ import 'package:talabatak_customer/presentation/screens/checkout/order_success_s
 import 'package:talabatak_customer/presentation/screens/order/orders_screen.dart';
 import 'package:talabatak_customer/presentation/screens/order/order_details_screen.dart';
 import 'package:talabatak_customer/presentation/screens/settings/shared_settings_screen.dart';
-import 'package:talabatak_customer/presentation/screens/role/role_hub_screen.dart';
+import 'package:talabatak_customer/presentation/screens/role/driver/driver_orders_screen.dart';
+import 'package:talabatak_customer/presentation/screens/role/driver/driver_history_screen.dart';
+import 'package:talabatak_customer/presentation/screens/role/merchant/merchant_hub_screen.dart';
+import 'package:talabatak_customer/presentation/screens/role/admin/admin_panel_screen.dart';
 import 'package:talabatak_customer/domain/entities/order_entity.dart';
 import 'auth_router_bridge.dart';
 import 'route_guard.dart';
@@ -271,54 +272,30 @@ class AppRouter {
             _slide(state, const SharedSettingsScreen()),
       ),
 
-      // ─── Unified App — Role Hubs (U2 fills the slots) ───────────────
+      // ─── Unified App — Role Hubs (U2 modules ported) ────────────────
       GoRoute(
         path: RouteConstants.driverHub,
         name: RouteConstants.nameDriverHub,
-        pageBuilder: (context, state) => _fade(
-          state,
-          const RoleHubScreen(
-            roleTitle: 'قسم السائق',
-            roleSubtitle: 'استلم الطلبات ونفّذها — كل بياناتك هنا',
-            icon: Icons.delivery_dining,
-            child: _HubPlaceholder(
-              icon: Icons.delivery_dining,
-              message: 'قسم السائق — العمولات الحية قيد التفعيل (U2)',
-            ),
-          ),
-        ),
+        pageBuilder: (context, state) =>
+            _fade(state, const DriverOrdersScreen()),
+      ),
+      GoRoute(
+        path: '${RouteConstants.driverHub}/history',
+        name: 'driverHistory',
+        pageBuilder: (context, state) =>
+            _slide(state, const DriverHistoryScreen()),
       ),
       GoRoute(
         path: RouteConstants.merchantHub,
         name: RouteConstants.nameMerchantHub,
-        pageBuilder: (context, state) => _fade(
-          state,
-          const RoleHubScreen(
-            roleTitle: 'قسم التاجر',
-            roleSubtitle: 'استقبل الطلبات وجهّزها وسلّمها للسائق',
-            icon: Icons.storefront,
-            child: _HubPlaceholder(
-              icon: Icons.storefront,
-              message: 'لوحة التاجر — الطلبات الواردة قيد التفعيل (U2)',
-            ),
-          ),
-        ),
+        pageBuilder: (context, state) =>
+            _fade(state, const MerchantHubScreen()),
       ),
       GoRoute(
         path: RouteConstants.adminHub,
         name: RouteConstants.nameAdminHub,
-        pageBuilder: (context, state) => _fade(
-          state,
-          const RoleHubScreen(
-            roleTitle: 'قسم الإدارة',
-            roleSubtitle: 'تحكم كامل في المنصة',
-            icon: Icons.admin_panel_settings,
-            child: _HubPlaceholder(
-              icon: Icons.admin_panel_settings,
-              message: 'لوحة الإدارة — التبويبات قيد الدمج (U2)',
-            ),
-          ),
-        ),
+        pageBuilder: (context, state) =>
+            _fade(state, const AdminPanelScreen()),
       ),
     ],
 
@@ -372,40 +349,6 @@ class AppRouter {
 }
 
 // ─── Error Screen ─────────────────────────────────────────────────────
-
-/// Temporary hub body until U2 ports the modules.
-class _HubPlaceholder extends StatelessWidget {
-  const _HubPlaceholder({required this.icon, required this.message});
-  final IconData icon;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final card = Card(
-      child: SizedBox(
-        height: 160,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 40, color: AppColors.textTertiary),
-              const SizedBox(height: 12),
-              Text(
-                message,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    return card;
-  }
-}
-
 
 class _ErrorScreen extends StatelessWidget {
   const _ErrorScreen({required this.error});
