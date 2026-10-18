@@ -37,6 +37,33 @@
 - ✅ ثغرتا `firestore.rules` أُغلقتا (مسار claim ذري للسائق + العميل onCancel فقط) — منشورة
 - ✅ `storage.rules`: مسار `merchant_products/{merchantId}` (قراءة عامة/كتابة merchant claim أو admin)
 
+## 3ب) ملاحظات المرحلة 4 (Merchant) — سجَّلت بالتفصيل
+
+- كاطالوج المنتجات: **`restaurants/{restaurantId}/menu_items`** (نفس معرّف merchants/{id}) — حقول متوافقة
+  مع الكول: `restaurantId, categoryId, name, description, price, discountPrice, imageUrl, isAvailable, sortOrder`.
+- الشاشة: `lib/presentation/screens/products/products_screen.dart` (رفع صورة → Storage `merchant_products/{uid}`،
+  قائمة فئات حيّة، switch متاح، edit/delete عبر dialog بنتيجة record ثلاثي).
+- `merchant_auth_repository.completeOnboarding` يُنشئ `merchants/{m}` **و** `restaurants/{m}` بنفس المعرّف؛
+  `updateMerchantStatus` (open/close) يزامن الاثنين.
+- التاجر **لا يكتب على parent orders** (rules تمنعه) — التحوّلات عبر sub_orders فقط + `updatedAt`.
+- rules: `merchantOwned(merchantId)` (exists + get(ownerUid)==uid) كجسر Spark — **يرجع لـ merchantDocId claim في المرحلة 6**.
+- storage.rules: مسار `merchant_products/{ownerUid}` uid-based (قاعدة Firestore لا تُشير لـ doc).
+- analyze نظيف، **APK release 18.8MB**، **Web منشور: https://talabatk-v3x-merchant.web.app**
+  (أنشأنا أول hosting site ثاني: `talabatk-v3x-merchant`; target: merchant).
+
+## 3ج) ملاحظات المرحلة 5 (Admin) — سجَّلت بالتفصيل
+
+- **Login + بوابة claim:** شاشة دخول بريد/باسورد (عربي). بعد sign-out تلقائي لأي يوزر
+  `admin!=true` (`_verifyClaim` بـ `getIdTokenResult(true)` — تجديد توكن عند التغيير).
+- **6 تبويبات:** التجار / السائقين + عرض حالة العمل، العملاء (حظر/فك) / الطلبات (إلغاء،
+  إعادة إسناد لسائق: status=readyForPickup + driverId delete + rejectedDrivers arrayUnion) /
+  سجل الأحداث audit_logs (rules: read=isAdmin فقط) / المؤشرات (count agg + إيراد delivered 500 doc).
+- Pagination عامة: `lib/presentation/widgets/paginated_stream_list.dart` (نمطين: no-orderBy
+  limit أو orderBy+limit; لا composite indexes عند عدم الـ orderBy).
+- **أصلحنا الـ firebase_options للإدارة** — كانت شايلة المشروع القديم `talabatk-f69de`
+  للأندرويد/iOS → أُعيدت بflutterfire configure --platforms=web لمشروع talabatk-v3x.
+- **web_app_id للإدارة**، منشور ✅ مُهيأ جديدة `talabatk-v3x-admin` (200 OK).
+
 ## 4) ملاحظات المرحلة 3 (Driver) — سجَّلت بالتفصيل
 
 - **Blaze مطلوب لنشر Functions** (`registerDriver` مكتوبة في `functions/index.js`) — المشروع Spark.
@@ -49,7 +76,22 @@
 - قرص C: 6.4GB فاض فقط — نظّف قبل أي بناء كبير.
 - السائق: لا اختبارات بعد (تسجل كفجوة خاتمة شبكي).
 
-## 5) التناقضات المسجَّلة بين الوثائق القديمة (للمرجعية)
+## 5) سكربتات الإدارة المحلية (Spark bridge — تعويض غياب Functions)
+
+بسبب Spark (لا functions) أنشأنا إدارة الأدمن محليًا عبر **Service Account** (بصلاحيات
+حساب مالك المشروع عبر firebase-tools refresh token):
+
+- `scripts/bootstrap_service_account.js` — ينشئ SA `firebase-admin-sdk@talabatk-v3x.iam.gserviceaccount.com`
+  + roles/editor + مفتاح JSON → `scripts/.secrets/service_account.json` (**publish/gitignore ممنوع**).
+- `scripts/set_role_claim.js <email> <claim> [value]` — يحدد custom claims (admin / merchantDocId / ...)
+  عبر Admin SDK (identitytoolkit). اشتُغلت فقط بعد تفعيل Authentication من الكونسول يدويًا
+  (كانت ترجع CONFIGURATION_NOT_FOUND قبل تفعيلها — عللة مشبوهة قُررت تجريبيًا).
+- حساب الأدمن الأول (أنشئ بالسكربت): `yossef7744ah@gmail.com` uid `rXFcUeUovUQxqzcJBXqOPhWqU5t2`
+  claim `admin=true` — كلمة مرور مؤقتة `Talabatk@2026!` **يجب تغييرها بعد أول دخول**.
+- `scripts/diag_it_config.js` — أدوات تشخيص identitytoolkit (غير ضرورية حاليًا).
+- `scripts/package.json` + `node_modules` للـ firebase-admin v13 (نص فارغ main — أضف scripts هنا).
+
+## 6) التناقضات المسجَّلة بين الوثائق القديمة (للمرجعية)
 
 - أرقام الاختبارات المتناقضة: 133 (STABILIZATION) / 168 (CART_V2) / 169 (README)
 - ثلاث خوارزميات Dispatch متضاربة (docs\ وv2_architecture\ والكود)
@@ -65,8 +107,12 @@
   إصلاح فشل native-assets (مسار SDK بمسافة → dependency_overrides path_provider)،
   **APK release 30.5MB** + **Web منشور: https://talabatk-v3x.web.app** (hosting target `app`)
 - المرحلة 3 ✅ — تثبيت السائق (تفاصيل قسم 3س أدناه)
-- المرحلة 4 — بناء Merchant (منتجات + صور Storage + إدارة sub_orders)
-- المرحلة 5 — Admin Web (6 تبويبات + pagination)
+- المرحلة 4 ✅ — Merchant كامل (كاطالوج `restaurants/{id}/menu_items` + صور Storage + إدارة sub_orders
+  دون كتابة على parent orders + `merchantOwned()` bridge في rules) — APK 18.8MB + Web
+  https://talabatk-v3x-merchant.web.app (hosting target `merchant`)
+- المرحلة 5 ✅ — Admin Web كامل: تسجيل دخول + بوابة claim `admin` + 6 تبويبات (الجار/السائقين/
+  العملاء/الطلبات/سجل الأحداث/المؤشرات) مع Pagination — **منشور: https://talabatk-v3x-admin.web.app**
+  (قائمة hostings: app→talabatk-v3x، merchant→talabatk-v3x-merchant، admin→talabatk-v3x-admin).
 - المرحلة 6 — Functions حقيقية (FCM + Dispatch خلفي بـ Haversine + مهلة 45 ثانية)
 - المرحلة 7 — e2e كامل + توثيق نهائي
 - ⚠️ ملاحظات مسجلة: web_app_id مشترك بين customer/merchant/admin (مقبول MVP)؛

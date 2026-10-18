@@ -66,3 +66,8 @@ y/
 
 # Deployed web build artifacts
 hosting/
+
+# Local secrets (service account keys) - NEVER commit
+scripts/.secrets/
+*.key.json
+google-services.json.bak

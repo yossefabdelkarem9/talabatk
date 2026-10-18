@@ -21,13 +21,25 @@ class DefaultFirebaseOptions {
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        return android;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for android - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
       case TargetPlatform.iOS:
-        return ios;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for ios - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
       case TargetPlatform.macOS:
-        return macos;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for macos - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
       case TargetPlatform.windows:
-        return windows;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for windows - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -47,42 +59,5 @@ class DefaultFirebaseOptions {
     projectId: 'talabatk-v3x',
     authDomain: 'talabatk-v3x.firebaseapp.com',
     storageBucket: 'talabatk-v3x.firebasestorage.app',
-  );
-  static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDQCxsIGZSqfEQcAbc7Y6kAwOPi_fN-iYM',
-    appId: '1:484749628014:android:d75b33d4582d3fd7d5cc7f',
-    messagingSenderId: '484749628014',
-    projectId: 'talabatk-f69de',
-    storageBucket: 'talabatk-f69de.firebasestorage.app',
-  );
-
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyDehpWt0fFOB0-fOuMYjkIFW1NosEYW8yk',
-    appId: '1:484749628014:ios:d438d08b1df2d056d5cc7f',
-    messagingSenderId: '484749628014',
-    projectId: 'talabatk-f69de',
-    storageBucket: 'talabatk-f69de.firebasestorage.app',
-    iosClientId: '484749628014-o6eg0ilbu47c84es9s2ne9sp9drrv40i.apps.googleusercontent.com',
-    iosBundleId: 'com.example.talabatk',
-  );
-
-  static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyDehpWt0fFOB0-fOuMYjkIFW1NosEYW8yk',
-    appId: '1:484749628014:ios:d438d08b1df2d056d5cc7f',
-    messagingSenderId: '484749628014',
-    projectId: 'talabatk-f69de',
-    storageBucket: 'talabatk-f69de.firebasestorage.app',
-    iosClientId: '484749628014-o6eg0ilbu47c84es9s2ne9sp9drrv40i.apps.googleusercontent.com',
-    iosBundleId: 'com.example.talabatk',
-  );
-
-  static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyC0OcEYzadWYvaWkYj_0ra_8iDmHzxSsZQ',
-    appId: '1:484749628014:web:4077ed419dd7d738d5cc7f',
-    messagingSenderId: '484749628014',
-    projectId: 'talabatk-f69de',
-    authDomain: 'talabatk-f69de.firebaseapp.com',
-    storageBucket: 'talabatk-f69de.firebasestorage.app',
-    measurementId: 'G-RMLJ1843N9',
   );
 }

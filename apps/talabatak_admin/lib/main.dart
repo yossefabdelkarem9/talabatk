@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide EmailAuthProvider;
 import 'firebase_options.dart';
-import 'presentation/screens/dashboard/tabs/metrics_tab.dart';
+import 'presentation/screens/login_screen.dart';
+import 'presentation/screens/dashboard/admin_dashboard_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,241 +17,64 @@ class AdminApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Talabatak Admin Dashboard',
-      theme: ThemeData(primarySwatch: Colors.indigo),
-      home: const AdminDashboardScreen(),
-    );
-  }
-}
-
-class AdminDashboardScreen extends StatefulWidget {
-  const AdminDashboardScreen({super.key});
-
-  @override
-  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
-}
-
-class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  int _selectedIndex = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Talabatak Admin Panel')),
-      body: Row(
-        children: [
-          NavigationRail(
-            selectedIndex: _selectedIndex,
-            onDestinationSelected: (int index) {
-              setState(() {
-                _selectedIndex = index;
-              });
-            },
-            labelType: NavigationRailLabelType.all,
-            destinations: const [
-              NavigationRailDestination(icon: Icon(Icons.store), label: Text('Merchants')),
-              NavigationRailDestination(icon: Icon(Icons.directions_car), label: Text('Drivers')),
-              NavigationRailDestination(icon: Icon(Icons.people), label: Text('Users')),
-              NavigationRailDestination(icon: Icon(Icons.list_alt), label: Text('Orders')),
-              NavigationRailDestination(icon: Icon(Icons.bar_chart), label: Text('Metrics')),
-            ],
-          ),
-          const VerticalDivider(thickness: 1, width: 1),
-          Expanded(
-            child: _buildContent(),
-          )
-        ],
+      title: 'Talabatak Admin',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+        useMaterial3: true,
+      ),
+      home: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+          final user = snapshot.data;
+          if (user == null) return const LoginScreen();
+          return _ClaimsGate(user: user);
+        },
       ),
     );
   }
-
-  Widget _buildContent() {
-    switch (_selectedIndex) {
-      case 0:
-        return const MerchantsTab();
-      case 1:
-        return const DriversTab();
-      case 2:
-        return const UsersTab();
-      case 3:
-        return const OrdersTab();
-      case 4:
-        return const MetricsTab();
-      default:
-        return const Center(child: Text('Unknown'));
-    }
-  }
 }
 
-class MerchantsTab extends StatelessWidget {
-  const MerchantsTab({super.key});
+/// Verifies the signed-in user holds the `admin` custom claim.
+/// Users without the claim are signed out automatically.
+class _ClaimsGate extends StatefulWidget {
+  const _ClaimsGate({required this.user});
+
+  final User user;
 
   @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('merchants').snapshots(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snapshot.data!.docs;
-        return ListView.builder(
-          itemCount: docs.length,
-          itemBuilder: (context, index) {
-            final data = docs[index].data() as Map<String, dynamic>;
-            final isActive = data['isActive'] ?? true;
-            return ListTile(
-              title: Text(data['storeName'] ?? data['email'] ?? 'Unknown Merchant'),
-              subtitle: Text(isActive ? 'Active' : 'Suspended'),
-              trailing: Switch(
-                value: isActive,
-                onChanged: (val) {
-                  FirebaseFirestore.instance.collection('merchants').doc(docs[index].id).update({'isActive': val});
-                },
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
+  State<_ClaimsGate> createState() => _ClaimsGateState();
 }
 
-class DriversTab extends StatelessWidget {
-  const DriversTab({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('drivers').snapshots(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snapshot.data!.docs;
-        return ListView.builder(
-          itemCount: docs.length,
-          itemBuilder: (context, index) {
-            final data = docs[index].data() as Map<String, dynamic>;
-            final isActive = data['isActive'] ?? true;
-            return ListTile(
-              title: Text(data['name'] ?? data['email'] ?? 'Unknown Driver'),
-              subtitle: Text(isActive ? 'Active' : 'Suspended'),
-              trailing: Switch(
-                value: isActive,
-                onChanged: (val) {
-                  FirebaseFirestore.instance.collection('drivers').doc(docs[index].id).update({'isActive': val});
-                },
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-class OrdersTab extends StatefulWidget {
-  const OrdersTab({super.key});
-
-  @override
-  State<OrdersTab> createState() => _OrdersTabState();
-}
-
-class _OrdersTabState extends State<OrdersTab> {
-  int _limit = 20;
-  final ScrollController _scrollController = ScrollController();
+class _ClaimsGateState extends State<_ClaimsGate> {
+  bool _checked = false;
 
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(() {
-      if (_scrollController.position.pixels == _scrollController.position.maxScrollExtent) {
-        setState(() {
-          _limit += 20;
-        });
-      }
-    });
+    _verifyClaim();
   }
 
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
+  Future<void> _verifyClaim() async {
+    final token = await widget.user.getIdTokenResult(true);
+    final claims = token.claims ?? {};
+    final isAdmin = claims['admin'] == true;
+    if (!mounted) return;
+    if (isAdmin) {
+      setState(() => _checked = true);
+    } else {
+      await FirebaseAuth.instance.signOut();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('sub_orders').orderBy('createdAt', descending: true).limit(_limit).snapshots(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snapshot.data!.docs;
-        return ListView.builder(
-          controller: _scrollController,
-          itemCount: docs.length + 1,
-          itemBuilder: (context, index) {
-            if (index == docs.length) {
-              return Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Center(
-                  child: docs.length >= _limit 
-                    ? const CircularProgressIndicator() 
-                    : const Text('No more orders.'),
-                ),
-              );
-            }
-            final data = docs[index].data() as Map<String, dynamic>;
-            return ListTile(
-              title: Text('Order ID: ${docs[index].id}'),
-              subtitle: Text('Status: ${data['status']} | Merchant: ${data['merchantName']}'),
-              trailing: PopupMenuButton<String>(
-                onSelected: (action) async {
-                  if (action == 'cancel') {
-                    await FirebaseFirestore.instance.collection('sub_orders').doc(docs[index].id).update({'status': 'cancelled'});
-                  } else if (action == 'reassign') {
-                    // Logic to reassign driver
-                    await FirebaseFirestore.instance.collection('sub_orders').doc(docs[index].id).update({'status': 'readyForPickup', 'driverId': FieldValue.delete(), 'notifiedDriverId': FieldValue.delete()});
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'cancel', child: Text('Cancel Order')),
-                  const PopupMenuItem(value: 'reassign', child: Text('Reassign Driver')),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-class UsersTab extends StatelessWidget {
-  const UsersTab({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('users').where('role', isEqualTo: 'customer').snapshots(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snapshot.data!.docs;
-        return ListView.builder(
-          itemCount: docs.length,
-          itemBuilder: (context, index) {
-            final data = docs[index].data() as Map<String, dynamic>;
-            final isBanned = data['isBanned'] ?? false;
-            return ListTile(
-              title: Text(data['name'] ?? data['email'] ?? 'Unknown User'),
-              subtitle: Text(isBanned ? 'Banned' : 'Active'),
-              trailing: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: isBanned ? Colors.green : Colors.red),
-                onPressed: () {
-                  FirebaseFirestore.instance.collection('users').doc(docs[index].id).update({'isBanned': !isBanned});
-                },
-                child: Text(isBanned ? 'Unban' : 'Ban', style: const TextStyle(color: Colors.white)),
-              ),
-            );
-          },
-        );
-      },
-    );
+    if (!_checked) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    return const AdminDashboardScreen();
   }
 }

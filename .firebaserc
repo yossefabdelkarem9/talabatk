@@ -6,7 +6,7 @@
     "talabatk-v3x": {
       "hosting": {
         "admin": [
-          "admin-talabatk"
+          "talabatk-v3x-admin"
         ],
         "driver": [
           "driver-talabatk"

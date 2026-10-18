@@ -61,7 +61,7 @@ class MetricsTab extends StatelessWidget {
     return Card(
       elevation: 2,
       child: FutureBuilder<QuerySnapshot>(
-        future: FirebaseFirestore.instance.collection('sub_orders').where('status', isEqualTo: 'delivered').get(),
+        future: FirebaseFirestore.instance.collection('sub_orders').where('status', isEqualTo: 'delivered').limit(500).get(),
         builder: (ctx, snap) {
            if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
            double revenue = 0;
