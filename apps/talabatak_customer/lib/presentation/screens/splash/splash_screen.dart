@@ -5,6 +5,8 @@ import 'package:talabatak_customer/core/constants/app_constants.dart';
 import 'package:talabatak_customer/core/logger/app_logger.dart';
 import 'package:talabatak_customer/core/theme/app_colors.dart';
 import 'package:talabatak_customer/core/theme/app_typography.dart';
+import 'package:talabatak_customer/core/di/service_locator.dart' as di;
+import 'package:talabatak_customer/core/services/role_resolver.dart';
 import 'package:talabatak_customer/presentation/providers/auth_provider.dart';
 import 'package:talabatak_customer/presentation/providers/auth_state.dart';
 import 'package:talabatak_customer/presentation/widgets/common/app_logo.dart';
@@ -107,8 +109,22 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
     AppLogger.info('SplashScreen: triggering AuthProvider.initialize()',
         tag: _tag);
-    await context.read<AuthProvider>().initialize();
-    // GoRouter's RouteRefreshNotifier picks up the state change and
+    final auth = context.read<AuthProvider>();
+    await auth.initialize();
+    if (!mounted) return;
+    // ─── Unified App (U1): resolve the role once per session ─────────
+    // Admin claim → merchant ownership → driver doc → customer. The
+    // result is stored on AuthProvider and sync-read by RouteGuard, so
+    // the router lands each role in its own hub automatically.
+    if (auth.isAuthenticated) {
+      try {
+        final role = await di.sl<RoleResolver>().resolve();
+        auth.setUserRole(role);
+      } catch (e) {
+        AppLogger.error('Role resolution failed', tag: _tag, error: e);
+      }
+    }
+    // GoRouter's AuthRouterBridge picks up the state change and
     // calls redirect() automatically — no manual navigation needed here.
   }
 

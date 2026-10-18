@@ -20,6 +20,8 @@ void main() {
     mockAuthProvider = MockAuthProvider();
     mockState = MockGoRouterState();
     provideDummy<AuthState>(const AuthUnauthenticated());
+    // Unified App: role defaults to null (customer default routing)
+    when(mockAuthProvider.userRole).thenReturn(null);
   });
 
   void atPath(String path) =>

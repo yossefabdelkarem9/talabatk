@@ -1,6 +1,8 @@
 import 'package:get_it/get_it.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talabatak_customer/core/cache/local_cache_service.dart';
+import 'package:talabatak_customer/core/services/role_resolver.dart';
 import 'package:talabatak_customer/data/services/auth_service.dart';
 import 'package:talabatak_customer/data/services/firestore_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -102,6 +104,14 @@ Future<void> setupServiceLocator() async {
 
   sl.registerLazySingleton<CrashlyticsService>(
     () => CrashlyticsService(),
+  );
+
+  // ─── Unified App — role resolution (U1) ─────────────────────────
+  sl.registerLazySingleton<RoleResolver>(
+    () => RoleResolver(
+      auth: FirebaseAuth.instance,
+      firestore: FirebaseFirestore.instance,
+    ),
   );
 
   // ─── Repositories (Lazy Singletons) ──────────────────────────────

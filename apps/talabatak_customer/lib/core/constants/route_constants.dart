@@ -37,6 +37,12 @@ class RouteConstants {
   static const String orderSuccess = '/order-success';
   static const String orderDetails = '/orders/:id';
 
+  // ─── Unified App — Role Hubs ──────────────────────────────────────
+  static const String driverHub = '/driver';
+  static const String merchantHub = '/merchant';
+  static const String adminHub = '/admin';
+  static const String settings = '/settings';
+
   // ─── Module 8 — Restaurants & Search ─────────────────────────────
   static const String restaurants = '/restaurants';
   static const String restaurantDetail = '/restaurants/:id';
@@ -69,4 +75,10 @@ class RouteConstants {
   static const String nameCheckout = 'checkout';
   static const String nameOrderSuccess = 'order-success';
   static const String nameOrderDetails = 'order-details';
+
+  // ─── Unified App — Role Hubs ──────────────────────────────────────
+  static const String nameDriverHub = 'driver-hub';
+  static const String nameMerchantHub = 'merchant-hub';
+  static const String nameAdminHub = 'admin-hub';
+  static const String nameSettings = 'settings';
 }

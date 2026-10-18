@@ -7,6 +7,7 @@ import 'core/env/app_env.dart';
 import 'core/logger/app_logger.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'core/theme/app_colors.dart';
@@ -155,37 +156,40 @@ class _AppView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      // ── Identity ────────────────────────────────────────────────
-      title: 'طلباتك',
-      debugShowCheckedModeBanner: false,
+    return AnimatedBuilder(
+      animation: ThemeController.instance,
+      builder: (context, _) => MaterialApp.router(
+        // ── Identity ────────────────────────────────────────────────
+        title: 'طلباتك',
+        debugShowCheckedModeBanner: false,
 
-      // ── Theme ───────────────────────────────────────────────────
-      theme: AppTheme.darkTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.dark,
+        // ── Theme (Unified App: dark default + calm light via settings) ──
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeController.instance.mode,
 
-      // ── Localization ────────────────────────────────────────────
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [
-        Locale('ar'),
-        Locale('en'),
-      ],
-      locale: const Locale('ar'),
+        // ── Localization ────────────────────────────────────────────
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [
+          Locale('ar'),
+          Locale('en'),
+        ],
+        locale: const Locale('ar'),
 
-      // ── Router ──────────────────────────────────────────────────
-      routerConfig: appRouter.router,
+        // ── Router ──────────────────────────────────────────────────
+        routerConfig: appRouter.router,
 
-      // ── Builder ─────────────────────────────────────────────────
-      builder: (context, child) {
-        return OfflineBanner(
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
+        // ── Builder ─────────────────────────────────────────────────
+        builder: (context, child) {
+          return OfflineBanner(
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
+      ),
     );
   }
 }

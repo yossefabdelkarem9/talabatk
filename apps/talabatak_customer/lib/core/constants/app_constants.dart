@@ -69,4 +69,6 @@ class AppConstants {
   static const String roleDriver = 'driver';
   static const String roleStore = 'store';
   static const String roleAdmin = 'admin';
+  /// Role token produced by [RoleResolver] for merchants (collection name).
+  static const String roleMerchant = 'merchant';
 }

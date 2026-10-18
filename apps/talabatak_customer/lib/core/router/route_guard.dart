@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:talabatak_customer/presentation/providers/auth_provider.dart';
 import 'package:talabatak_customer/presentation/providers/auth_state.dart';
+import 'package:talabatak_customer/core/constants/app_constants.dart';
 import 'package:talabatak_customer/core/constants/route_constants.dart';
 import 'package:talabatak_customer/core/logger/app_logger.dart';
 
@@ -13,10 +14,16 @@ import 'package:talabatak_customer/core/logger/app_logger.dart';
 /// │ Initial / Loading    │ → /splash (always, until auth resolves)       │
 /// │ Unauthenticated      │ → /onboarding (any route except auth routes)  │
 /// │ OtpSent              │ → /auth/otp (until OTP confirmed)             │
-/// │ Authenticated        │ profileComplete  → /home                      │
-/// │                      │ profileIncomplete→ /auth/profile-completion   │
+/// │ Authenticated        │ role-resolved → role hub for admin/merchant/  │
+/// │                      │ driver, /home for customer                    │
 /// │ Error                │ → /auth/login                                 │
 /// └──────────────────────┴──────────────────────────────────────────────┘
+///
+/// ─── Role-Aware Routing (Unified App) ─────────────────────────────────
+/// After the profile is complete, the destination "home" depends on the
+/// resolved [AuthProvider.userRole]: admin → /admin, merchant → /merchant,
+/// driver → /driver, customer (resolve pending or default) → /home.
+/// Cross-hub access redirects back to the user's own hub.
 ///
 /// ─── Critical Design Note ─────────────────────────────────────────────
 /// Splash path ('/') is intentionally NOT listed in the public or auth
@@ -59,8 +66,12 @@ class RouteGuard {
       AuthOtpSent() => _handleOtpSent(location),
 
       // ── Authenticated ────────────────────────────────────────────────
-      AuthAuthenticated(user: final user) =>
-        _handleAuthenticated(location, user.isProfileComplete, user.needsEmailVerification),
+      AuthAuthenticated(user: final user) => _handleAuthenticated(
+          location,
+          user.isProfileComplete,
+          user.needsEmailVerification,
+          authProvider.userRole,
+        ),
 
       // ── Error ────────────────────────────────────────────────────────
       AuthError() => _isAuthRoute(location) ? null : RouteConstants.login,
@@ -85,21 +96,50 @@ class RouteGuard {
     return RouteConstants.otp;
   }
 
-  static String? _handleAuthenticated(
-      String location, bool isProfileComplete, bool needsEmailVerification) {
+  static String? _handleAuthenticated(String location, bool isProfileComplete,
+      bool needsEmailVerification, String? role) {
     if (needsEmailVerification) {
       if (location == RouteConstants.verifyEmail) return null;
       return RouteConstants.verifyEmail;
     }
-    
+
     if (!isProfileComplete) {
       if (location == RouteConstants.profileCompletion) return null;
       return RouteConstants.profileCompletion;
     }
-    // Profile complete and verified — evict all pre-home routes
-    if (_isPreHomeRoute(location)) return RouteConstants.home;
+    // Profile complete and verified — route by role.
+    final String hub = _homeForRole(role);
+    // ── Cross-hub protection: a customer never stays on /driver etc. ──
+    if (location != hub && _isRoleHub(location)) return hub;
+    // Evict all pre-home routes to the role's hub.
+    if (_isPreHomeRoute(location)) return hub;
     return null;
   }
+
+  // ─── Role Helpers ─────────────────────────────────────────────────
+
+  /// The "home" destination for a resolved role.
+  static String _homeForRole(String? role) {
+    switch (role) {
+      case AppConstants.roleAdmin:
+        return RouteConstants.adminHub;
+      case AppConstants.roleMerchant:
+      case AppConstants.roleStore:
+        return RouteConstants.merchantHub;
+      case AppConstants.roleDriver:
+        return RouteConstants.driverHub;
+      default:
+        // Null (resolver pending) and explicit customer → customer home.
+        return RouteConstants.home;
+    }
+  }
+
+  /// Whether [location] is one of the non-customer role hubs.
+  static bool _isRoleHub(String location) => const {
+        RouteConstants.driverHub,
+        RouteConstants.merchantHub,
+        RouteConstants.adminHub,
+      }.contains(location);
 
   // ─── Route Sets ───────────────────────────────────────────────────
 

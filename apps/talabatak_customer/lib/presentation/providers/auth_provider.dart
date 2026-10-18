@@ -76,6 +76,23 @@ class AuthProvider extends ChangeNotifier {
   AuthState _state = const AuthInitial();
   AuthState get state => _state;
 
+  /// Resolved application role for the authenticated user
+  /// ('admin' | 'merchant' | 'driver' | 'customer').
+  ///
+  /// Null until the splash screen finishes [RoleResolver.resolve].
+  /// [RouteGuard] treats null/unresolved as customer (safe default).
+  String? _userRole;
+  String? get userRole => _userRole;
+
+  /// Stores the role result from [RoleResolver] and notifies listeners
+  /// so [RouteGuard] re-evaluates role-specific destinations.
+  void setUserRole(String role) {
+    if (_userRole == role) return;
+    AppLogger.info('User role stored: $role', tag: _tag);
+    _userRole = role;
+    notifyListeners();
+  }
+
   /// Convenience getters for common state checks in UI
   bool get isAuthenticated => _state is AuthAuthenticated;
   bool get isLoading => _state is AuthLoading;
@@ -456,6 +473,9 @@ class AuthProvider extends ChangeNotifier {
         'Auth state: ${_state.runtimeType} → ${newState.runtimeType}',
         tag: _tag);
     _state = newState;
+    if (newState is AuthUnauthenticated) {
+      _userRole = null; // Role is session-scoped — reset with the session
+    }
     // 1. Notify stream consumers (GoRouterRefreshStream)
     if (!_stateStreamController.isClosed) {
       _stateStreamController.add(newState);
