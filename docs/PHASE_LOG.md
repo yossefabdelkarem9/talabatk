@@ -257,17 +257,33 @@
 - APK split-per-abi: 28.8 / **30.9** / 32.4MB (+ universal 68MB).
 - `flutter analyze` نظيف + **169/169 اختبار** + فحص روابط 200 ×4.
 
+### 9.7) جولة إضافية U6.1 — سد فجوة القياسات (سائق/تاجر)
+- استخراج «منطق خالص» قابل للاختبار من الشاشتين دون تغيير سلوك:
+  - `role/driver/driver_order_logic.dart`: فلتر العروض (`isOfferForDriver`)،
+    تقييم البلدي لدى الرفض (`pickBestDriver` — توليف rating/مسافة²/حِمل)،
+    `driverStatusAr`، `driverStageAction` (سُلّم زر الحالة) + `driverActiveStatuses`.
+  - `role/merchant/merchant_hub_logic.dart`: تجميع مؤشرات لوحة التاجر
+    (`computeMerchantStats`)، `isActiveOrderStatus`، `merchantStatusAr`،
+    `merchantStageAction` (قبول/رفض/تجهيز→استلام).
+- الشاشات أُعيد ربطها بالمنطق (نفس النصوص/الأزرار سلوكياً).
+- اختبارات: `test/unit/role/driver_order_logic_test.dart` +
+  `merchant_hub_logic_test.dart` — 29 اختباراً جديداً → **198/198 كلياً**،
+  analyze نظيف.
+- النتيجة: فجوة «لا اختبارات سائق/تاجر» مغلقة على مستوى منطق الأعمال
+  (الجسر البرمجي widget مع Firebase يبقى إختياراً لاحقاً).
+
 **Commits U6:** إصلاح كتالوج + قوالب/سكربتات + حسابات موسّعة + فهارس + إحالات +
 تقرير + وثائق (انظر git log بعد commit هذه المرحلة).
 
 ---
 
-## 10) المتبقي (مناسب قبل المرحلة 6/7)
+## 10) المتبقي (قبل المرحلة 6/7)
 
 1. **ترقية Blaze** لنشر Functions: `registerDriver`، عودة rules إلى claims-only، FCM،
    Dispatch (Haversine + مهلة 45 ث).
 2. تغيير باسورد الأدمن المؤقت بعد أول دخول (`Talabatk@2026!` — حرج).
-3. Driver & Merchant: لا اختبارات وحدات خاصة بها داخل التطبيق الموحد (فجوة قياسات).
+3. فجوة اختبارات السائق/التاجر سُدَّت منطقياً (U6.1: 29 اختباراً → 198/198)؛
+   يبقى مستقبلاً رغب widget/دفق مبني على محاكي Firestore.
 4. تبويب المستخدمين `role == "customer"` يعمل مع limit فقط؛ عند إضافة orderBy نصنع
    composite index في `firestore.indexes.json` وننشره.
 

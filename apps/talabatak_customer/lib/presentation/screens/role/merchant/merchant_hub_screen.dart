@@ -4,6 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'merchant_catalog_screen.dart';
+import 'merchant_hub_logic.dart'
+    show
+        computeMerchantStats,
+        isActiveOrderStatus,
+        merchantStageAction,
+        merchantStatusAr;
 
 /// Merchant module (Unified App — ported from talabatak_merchant).
 ///
@@ -157,21 +163,12 @@ class _DashboardTab extends StatelessWidget {
         }
 
         final docs = snapshot.data!.docs;
-        int pending = 0, preparing = 0, completed = 0;
-        double todayRevenue = 0.0;
-
-        for (var doc in docs) {
-          final data = doc.data() as Map<String, dynamic>;
-          final status = data['status'];
-          final total = (data['total'] ?? 0.0).toDouble();
-
-          if (status == 'orderReceived' || status == 'accepted') pending++;
-          if (status == 'preparing') preparing++;
-          if (status == 'delivered') {
-            completed++;
-            todayRevenue += total; // Simplified for "today"
-          }
-        }
+        final stats =
+            computeMerchantStats(docs.map((d) => (d.data() as Map<String, dynamic>)));
+        final pending = stats.pending;
+        final preparing = stats.preparing;
+        final completed = stats.completed;
+        final todayRevenue = stats.todayRevenue;
 
         return Padding(
           padding: const EdgeInsets.all(16),
@@ -296,12 +293,12 @@ class _MerchantOrdersTabState extends State<_MerchantOrdersTab> {
         final docs = snapshot.data!.docs;
         final activeDocs = docs.where((d) {
           final s = d['status'] as String;
-          return s != 'delivered' && s != 'cancelled' && s != 'rejected';
+          return isActiveOrderStatus(s);
         }).toList();
 
         final pastDocs = docs.where((d) {
           final s = d['status'] as String;
-          return s == 'delivered' || s == 'cancelled' || s == 'rejected';
+          return !isActiveOrderStatus(s);
         }).toList();
 
         if (docs.isEmpty) return const Center(child: Text('لا طلبات بعد.'));
@@ -351,7 +348,7 @@ class _MerchantOrdersTabState extends State<_MerchantOrdersTab> {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: ExpansionTile(
         title: Text('طلب: $docId'),
-        subtitle: Text('الحالة: ${_statusAr(status)} | الإجمالي: $total ج.م'),
+        subtitle: Text('الحالة: ${merchantStatusAr(status)} | الإجمالي: $total ج.م'),
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
@@ -373,37 +370,42 @@ class _MerchantOrdersTabState extends State<_MerchantOrdersTab> {
 
   Widget _buildActionButtons(
       String status, String docId, BuildContext context, String? parentOrderId) {
-    if (status == 'orderReceived') {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          TextButton(
-            onPressed: () =>
-                _updateOrderStatus(docId, parentOrderId, 'rejected'),
-            child: const Text('رفض', style: TextStyle(color: Colors.red)),
-          ),
-          ElevatedButton(
-            onPressed: () => _updateOrderStatus(docId, parentOrderId, 'accepted'),
-            child: const Text('قبول'),
-          ),
-        ],
+    final action = merchantStageAction(status);
+    if (action == null) return const SizedBox();
+
+    final childrenList = <Widget>[
+      if (action.rejectStatus != null)
+        TextButton(
+          onPressed: () => _updateOrderStatus(
+              docId, parentOrderId, action.rejectStatus!),
+          child: const Text('رفض', style: TextStyle(color: Colors.red)),
+        ),
+    ];
+
+    if (status == 'preparing') {
+      childrenList.add(
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+          onPressed: () =>
+              _updateOrderStatus(docId, parentOrderId, action.nextStatus),
+          icon: const Icon(Icons.outbound, size: 18),
+          label: Text(action.acceptLabel),
+        ),
       );
-    } else if (status == 'accepted') {
-      return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'preparing'),
-        child: const Text('بدء التحضير'),
-      );
-    } else if (status == 'preparing') {
-      return ElevatedButton.icon(
-        style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-        onPressed: () =>
-            _updateOrderStatus(docId, parentOrderId, 'readyForPickup'),
-        icon: const Icon(Icons.outbound, size: 18),
-        label: const Text('جاهز للاستلام'),
+    } else {
+      childrenList.add(
+        ElevatedButton(
+          onPressed: () =>
+              _updateOrderStatus(docId, parentOrderId, action.nextStatus),
+          child: Text(action.acceptLabel),
+        ),
       );
     }
 
-    return const SizedBox();
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: childrenList,
+    );
   }
 
   Future<void> _updateOrderStatus(
@@ -419,14 +421,3 @@ class _MerchantOrdersTabState extends State<_MerchantOrdersTab> {
     });
   }
 }
-
-String _statusAr(String status) => switch (status) {
-      'orderReceived' => 'طلب وارد',
-      'accepted' => 'مقبول',
-      'preparing' => 'قيد التحضير',
-      'readyForPickup' => 'جاهز للاستلام',
-      'delivered' => 'تم التسليم',
-      'cancelled' => 'ملغي',
-      'rejected' => 'مرفوض',
-      _ => status,
-    };

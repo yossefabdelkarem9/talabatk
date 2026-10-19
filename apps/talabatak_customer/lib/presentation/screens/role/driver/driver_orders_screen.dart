@@ -7,6 +7,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'driver_order_logic.dart';
+
 /// Driver orders module (Unified App — ported from talabatak_driver).
 ///
 /// • Queue: watches `sub_orders` with status `readyForPickup` — the claim is
@@ -117,11 +119,7 @@ class _DriverOrdersScreenState extends State<DriverOrdersScreen> {
 
               final offers = snapshot.data!.docs.where((doc) {
                 final data = doc.data() as Map<String, dynamic>;
-                final rejected = List<String>.from(data['rejectedDrivers'] ?? []);
-                return (data['driverId'] == null) &&
-                    (data['notifiedDriverId'] == null ||
-                        data['notifiedDriverId'] == driverId) &&
-                    !rejected.contains(driverId);
+                return isOfferForDriver(data, driverId);
               }).toList();
 
               WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -184,7 +182,7 @@ class _DriverOrdersScreenState extends State<DriverOrdersScreen> {
                             ListTile(
                               title: Text('طلب: $docId'),
                               subtitle: Text(
-                                  'الحالة: ${_statusAr(status)}\nالمحل: ${data['merchantName'] ?? ''}'),
+                                  'الحالة: ${driverStatusAr(status)}\nالمحل: ${data['merchantName'] ?? ''}'),
                               trailing: _buildPrimaryActionButton(
                                   status, docId, data['parentOrderId'] as String?),
                             ),
@@ -324,32 +322,22 @@ class _DriverOrdersScreenState extends State<DriverOrdersScreen> {
     }
 
     final data = docSnap.data()!;
-    final rejectedDrivers = List<String>.from(data['rejectedDrivers'] ?? []);
     final merchantLat = (data['merchantLat'] ?? 0.0).toDouble();
     final merchantLng = (data['merchantLng'] ?? 0.0).toDouble();
 
-    String? bestDriver;
-    double bestScore = -999999;
+    final candidates = <String, Map<String, dynamic>>{
+      for (final doc in driversSnap.docs)
+        if (doc.id != driverId) doc.id: doc.data(),
+    };
 
-    for (var doc in driversSnap.docs) {
-      if (rejectedDrivers.contains(doc.id)) continue;
-      if (doc.id == driverId) continue;
-
-      final d = doc.data();
-      final dLat = (d['lat'] ?? 0.0).toDouble();
-      final dLng = (d['lng'] ?? 0.0).toDouble();
-      final rating = (d['rating'] ?? 5.0).toDouble();
-      final workload = (d['activeOrders'] ?? 0).toInt();
-
-      final distSq = (merchantLat - dLat) * (merchantLat - dLat) +
-          (merchantLng - dLng) * (merchantLng - dLng);
-      final score = (rating * 10) - (distSq * 1000) - (workload * 20);
-
-      if (score > bestScore) {
-        bestScore = score;
-        bestDriver = doc.id;
-      }
-    }
+    final bestDriver = pickBestDriver(
+      orderData: {
+        ...data,
+        'merchantLat': merchantLat,
+        'merchantLng': merchantLng,
+      },
+      candidateDrivers: candidates,
+    );
 
     if (bestDriver != null) {
       await docRef.update({'notifiedDriverId': bestDriver});
@@ -365,41 +353,25 @@ class _DriverOrdersScreenState extends State<DriverOrdersScreen> {
 
   Widget _buildPrimaryActionButton(
       String status, String docId, String? parentOrderId) {
-    if (status == 'driverAssigned') {
-      return ElevatedButton(
-        onPressed: () =>
-            _updateOrderStatus(docId, parentOrderId, 'onTheWayToMerchant'),
-        child: const Text('في الطريق للمحل'),
-      );
-    } else if (status == 'onTheWayToMerchant') {
-      return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'atMerchant'),
-        child: const Text('وصلت للمحل'),
-      );
-    } else if (status == 'atMerchant') {
-      return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'pickedUp'),
-        child: const Text('استلمت الطلب'),
-      );
-    } else if (status == 'pickedUp') {
-      return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'onTheWay'),
-        child: const Text('في الطريق للعميل'),
-      );
-    } else if (status == 'onTheWay') {
-      return ElevatedButton(
-        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'arrived'),
-        child: const Text('وصلت للعميل'),
-      );
-    } else if (status == 'arrived') {
-      return ElevatedButton.icon(
+    final action = driverStageAction(status);
+    if (action == null) return const SizedBox.shrink();
+
+    final isFinalStep = action.nextStatus == 'delivered';
+    Widget button = ElevatedButton(
+      onPressed: () =>
+          _updateOrderStatus(docId, parentOrderId, action.nextStatus),
+      child: Text(action.label),
+    );
+    if (isFinalStep) {
+      button = ElevatedButton.icon(
         style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-        onPressed: () => _updateOrderStatus(docId, parentOrderId, 'delivered'),
+        onPressed: () =>
+            _updateOrderStatus(docId, parentOrderId, action.nextStatus),
         icon: const Icon(Icons.check, size: 18),
-        label: const Text('تم التسليم'),
+        label: Text(action.label),
       );
     }
-    return const SizedBox.shrink();
+    return button;
   }
 
   Widget _buildSmartDeliveryCard(Map<String, dynamic> data) {
@@ -468,15 +440,4 @@ class _DriverOrdersScreenState extends State<DriverOrdersScreen> {
       }
     }
   }
-
-  String _statusAr(String status) => switch (status) {
-        'driverAssigned' => 'تم التعيين',
-        'onTheWayToMerchant' => 'في الطريق للمحل',
-        'atMerchant' => 'وصل المحل',
-        'pickedUp' => 'تم الاستلام',
-        'onTheWay' => 'في الطريق للعميل',
-        'arrived' => 'وصل العميل',
-        'delivered' => 'تم التسليم',
-        _ => status,
-      };
 }
