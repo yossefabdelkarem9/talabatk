@@ -1,19 +1,20 @@
-# Talabatk Workspace Tool (طناي) — تشغيل الأوامر عبر كل التطبيقات
-# بديل عملي لـ melos: يبقي حل اعتماديات كل تطبيق مستقلاً (لا مصدمة مباشرة)
+# Talabatk Workspace Tool — أوامر تطبيق Talabatak الموحد
 # الاستخدام:
-#   powershell -File tool\ws.ps1 get        # pub get لكل تطبيق
-#   powershell -File tool\ws.ps1 analyze [-Only customer|driver|merchant|admin]
-#   powershell -File tool\ws.ps1 test -Only customer
-#   powershell -File tool\ws.ps1 build      # معارقة web للجميع (admin/customer/driver/merchant)
+#   powershell -File tool\ws.ps1 get
+#   powershell -File tool\ws.ps1 analyze
+#   powershell -File tool\ws.ps1 test
 
 param(
     [Parameter(Position = 0)][string]$Command = "help",
-    [string]$Only = "all"
+    [string]$Only = "unified"
 )
 
 $FLUTTER = "D:\flutter sdk\flutter\bin\flutter.bat"
-$Apps = @("talabatak_customer", "talabatak_driver", "talabatak_merchant", "talabatak_admin")
-if ($Only -ne "all") { $Apps = @("talabatak_$Only") }
+$Apps = @("talabatak_customer")
+if ($Only -notin @("all", "unified", "customer")) {
+    Write-Error "Role-specific app targets are archived; use the unified application."
+    exit 2
+}
 
 function Invoke-FlutterForEach([string[]]$Cmd, [bool]$stopOnError = $true) {
     $failed = $false
@@ -40,6 +41,6 @@ switch ($Command.ToLower()) {
     "test"    { $f = Invoke-FlutterForEach @("test") $false; if ($f) { exit 1 } else { exit 0 } }
     "format"  { Invoke-FlutterForEach @("dart", "format", "--set-exit-if-changed", "lib", "test") | Out-Null }
     "clean"   { Invoke-FlutterForEach @("clean") | Out-Null }
-    "help"    { Write-Host "ws.ps1 get|analyze|test|format|clean ; -Only customer|driver|merchant|admin" }
+    "help"    { Write-Host "ws.ps1 get|analyze|test|format|clean" }
     default   { Write-Host "Unknown command: $Command" -ForegroundColor Red; exit 1 }
 }

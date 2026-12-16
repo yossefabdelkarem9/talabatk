@@ -22,8 +22,8 @@ import 'package:talabatak_customer/core/logger/app_logger.dart';
 /// ─── Role-Aware Routing (Unified App) ─────────────────────────────────
 /// After the profile is complete, the destination "home" depends on the
 /// resolved [AuthProvider.userRole]: admin → /admin, merchant → /merchant,
-/// driver → /driver, customer (resolve pending or default) → /home.
-/// Cross-hub access redirects back to the user's own hub.
+/// driver → /driver, customer → /home. Until role resolution finishes, the
+/// user stays on splash. Role hubs and their nested routes are role-protected.
 ///
 /// ─── Critical Design Note ─────────────────────────────────────────────
 /// Splash path ('/') is intentionally NOT listed in the public or auth
@@ -46,10 +46,7 @@ class RouteGuard {
     final location = state.matchedLocation;
     final authState = authProvider.state;
 
-    AppLogger.debug(
-      'Guard: ${authState.runtimeType} @ $location',
-      tag: _tag,
-    );
+    AppLogger.debug('Guard: ${authState.runtimeType} @ $location', tag: _tag);
 
     return switch (authState) {
       // ── Loading / Initial ────────────────────────────────────────────
@@ -67,11 +64,11 @@ class RouteGuard {
 
       // ── Authenticated ────────────────────────────────────────────────
       AuthAuthenticated(user: final user) => _handleAuthenticated(
-          location,
-          user.isProfileComplete,
-          user.needsEmailVerification,
-          authProvider.userRole,
-        ),
+        location,
+        user.isProfileComplete,
+        user.needsEmailVerification,
+        authProvider.userRole,
+      ),
 
       // ── Error ────────────────────────────────────────────────────────
       AuthError() => _isAuthRoute(location) ? null : RouteConstants.login,
@@ -96,8 +93,12 @@ class RouteGuard {
     return RouteConstants.otp;
   }
 
-  static String? _handleAuthenticated(String location, bool isProfileComplete,
-      bool needsEmailVerification, String? role) {
+  static String? _handleAuthenticated(
+    String location,
+    bool isProfileComplete,
+    bool needsEmailVerification,
+    String? role,
+  ) {
     if (needsEmailVerification) {
       if (location == RouteConstants.verifyEmail) return null;
       return RouteConstants.verifyEmail;
@@ -107,10 +108,22 @@ class RouteGuard {
       if (location == RouteConstants.profileCompletion) return null;
       return RouteConstants.profileCompletion;
     }
+    // Profile complete and verified — wait for role resolution before routing.
+    if (role == null) {
+      return location == RouteConstants.splash ? null : RouteConstants.splash;
+    }
+
     // Profile complete and verified — route by role.
     final String hub = _homeForRole(role);
-    // ── Cross-hub protection: a customer never stays on /driver etc. ──
-    if (location != hub && _isRoleHub(location)) return hub;
+    // ── Cross-hub protection includes nested role routes. ───────────
+    final requestedHub = _roleHubForLocation(location);
+    if (requestedHub != null && requestedHub != hub) return hub;
+    if (role != AppConstants.roleCustomer &&
+        requestedHub == null &&
+        !_isSharedRoute(location) &&
+        !_isPreHomeRoute(location)) {
+      return hub;
+    }
     // Evict all pre-home routes to the role's hub.
     if (_isPreHomeRoute(location)) return hub;
     return null;
@@ -119,7 +132,7 @@ class RouteGuard {
   // ─── Role Helpers ─────────────────────────────────────────────────
 
   /// The "home" destination for a resolved role.
-  static String _homeForRole(String? role) {
+  static String _homeForRole(String role) {
     switch (role) {
       case AppConstants.roleAdmin:
         return RouteConstants.adminHub;
@@ -129,42 +142,52 @@ class RouteGuard {
       case AppConstants.roleDriver:
         return RouteConstants.driverHub;
       default:
-        // Null (resolver pending) and explicit customer → customer home.
+        // Explicit customer and unrecognized legacy roles use customer home.
         return RouteConstants.home;
     }
   }
 
   /// Whether [location] is one of the non-customer role hubs.
-  static bool _isRoleHub(String location) => const {
-        RouteConstants.driverHub,
-        RouteConstants.merchantHub,
-        RouteConstants.adminHub,
-      }.contains(location);
+  static String? _roleHubForLocation(String location) {
+    for (final hub in const {
+      RouteConstants.driverHub,
+      RouteConstants.merchantHub,
+      RouteConstants.adminHub,
+    }) {
+      if (location == hub || location.startsWith('$hub/')) return hub;
+    }
+    return null;
+  }
+
+  static bool _isSharedRoute(String location) => const {
+    RouteConstants.profile,
+    RouteConstants.settings,
+  }.contains(location);
 
   // ─── Route Sets ───────────────────────────────────────────────────
 
   /// Auth-flow routes that unauthenticated users may visit.
   static bool _isAuthRoute(String location) => const {
-        RouteConstants.login,
-        RouteConstants.phoneInput,
-        RouteConstants.otp,
-        RouteConstants.emailLogin,
-        RouteConstants.emailRegister,
-        RouteConstants.forgotPassword,
-        RouteConstants.verifyEmail,
-      }.contains(location);
+    RouteConstants.login,
+    RouteConstants.phoneInput,
+    RouteConstants.otp,
+    RouteConstants.emailLogin,
+    RouteConstants.emailRegister,
+    RouteConstants.forgotPassword,
+    RouteConstants.verifyEmail,
+  }.contains(location);
 
   /// Routes that authenticated users with complete profiles must leave.
   static bool _isPreHomeRoute(String location) => const {
-        RouteConstants.splash,
-        RouteConstants.onboarding,
-        RouteConstants.login,
-        RouteConstants.phoneInput,
-        RouteConstants.otp,
-        RouteConstants.emailLogin,
-        RouteConstants.emailRegister,
-        RouteConstants.forgotPassword,
-        RouteConstants.verifyEmail,
-        RouteConstants.profileCompletion,
-      }.contains(location);
+    RouteConstants.splash,
+    RouteConstants.onboarding,
+    RouteConstants.login,
+    RouteConstants.phoneInput,
+    RouteConstants.otp,
+    RouteConstants.emailLogin,
+    RouteConstants.emailRegister,
+    RouteConstants.forgotPassword,
+    RouteConstants.verifyEmail,
+    RouteConstants.profileCompletion,
+  }.contains(location);
 }

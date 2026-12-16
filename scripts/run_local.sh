@@ -83,7 +83,7 @@ if [[ "$emulators_ready" != true ]]; then
   exit 1
 fi
 
-echo "Firebase emulators are ready. Starting the customer app at http://127.0.0.1:5173"
+echo "Firebase emulators are ready. Starting the unified app at http://127.0.0.1:5173"
 cd "$app_dir"
 exec "$flutter_bin" run \
   -d web-server \

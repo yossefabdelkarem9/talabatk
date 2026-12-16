@@ -49,6 +49,9 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<Offset> _textSlide;
   late final Animation<double> _versionFade;
 
+  String? _roleResolutionError;
+  bool _isResolvingRole = false;
+
   @override
   void initState() {
     super.initState();
@@ -77,15 +80,13 @@ class _SplashScreenState extends State<SplashScreen>
         curve: const Interval(0.4, 0.8, curve: Curves.easeIn),
       ),
     );
-    _textSlide = Tween<Offset>(
-      begin: const Offset(0, 0.3),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _entryController,
-        curve: const Interval(0.4, 0.8, curve: Curves.easeOutCubic),
-      ),
-    );
+    _textSlide = Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _entryController,
+            curve: const Interval(0.4, 0.8, curve: Curves.easeOutCubic),
+          ),
+        );
     _versionFade = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _entryController,
@@ -107,8 +108,10 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _initializeAuth() async {
     if (!mounted) return;
-    AppLogger.info('SplashScreen: triggering AuthProvider.initialize()',
-        tag: _tag);
+    AppLogger.info(
+      'SplashScreen: triggering AuthProvider.initialize()',
+      tag: _tag,
+    );
     final auth = context.read<AuthProvider>();
     await auth.initialize();
     if (!mounted) return;
@@ -116,16 +119,43 @@ class _SplashScreenState extends State<SplashScreen>
     // Admin claim → merchant ownership → driver doc → customer. The
     // result is stored on AuthProvider and sync-read by RouteGuard, so
     // the router lands each role in its own hub automatically.
-    if (auth.isAuthenticated) {
-      try {
-        final role = await di.sl<RoleResolver>().resolve();
-        auth.setUserRole(role);
-      } catch (e) {
-        AppLogger.error('Role resolution failed', tag: _tag, error: e);
-      }
+    if (auth.isAuthenticated && auth.userRole == null) {
+      await _resolveRole(auth);
     }
     // GoRouter's AuthRouterBridge picks up the state change and
     // calls redirect() automatically — no manual navigation needed here.
+  }
+
+  Future<void> _resolveRole(AuthProvider auth) async {
+    final uid = auth.currentUser?.uid;
+    if (!mounted || uid == null || _isResolvingRole) return;
+
+    setState(() {
+      _isResolvingRole = true;
+      _roleResolutionError = null;
+    });
+
+    try {
+      final role = await di.sl<RoleResolver>().resolve();
+      if (mounted && auth.currentUser?.uid == uid) {
+        auth.setUserRole(role);
+      }
+    } on RoleResolutionException catch (error, stackTrace) {
+      AppLogger.error(
+        'Role resolution failed at ${error.stage}',
+        tag: _tag,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (mounted) {
+        setState(() {
+          _roleResolutionError =
+              'تعذر التحقق من صلاحيات الحساب. تحقق من الاتصال ثم أعد المحاولة.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isResolvingRole = false);
+    }
   }
 
   @override
@@ -153,10 +183,7 @@ class _SplashScreenState extends State<SplashScreen>
                   animation: _entryController,
                   builder: (context, child) => FadeTransition(
                     opacity: _logoFade,
-                    child: ScaleTransition(
-                      scale: _logoScale,
-                      child: child,
-                    ),
+                    child: ScaleTransition(scale: _logoScale, child: child),
                   ),
                   child: const AppLogo(size: 100, animate: true),
                 ),
@@ -167,10 +194,7 @@ class _SplashScreenState extends State<SplashScreen>
                   animation: _entryController,
                   builder: (context, child) => FadeTransition(
                     opacity: _textFade,
-                    child: SlideTransition(
-                      position: _textSlide,
-                      child: child,
-                    ),
+                    child: SlideTransition(position: _textSlide, child: child),
                   ),
                   child: Column(
                     children: [
@@ -191,8 +215,10 @@ class _SplashScreenState extends State<SplashScreen>
 
                 const SizedBox(height: 60),
 
-                // Loading indicator — visible only while auth is resolving
-                _buildLoadingIndicator(),
+                if (_roleResolutionError case final error?)
+                  _buildRoleResolutionError(error)
+                else
+                  _buildLoadingIndicator(),
               ],
             ),
           ),
@@ -232,7 +258,9 @@ class _SplashScreenState extends State<SplashScreen>
     return Consumer<AuthProvider>(
       builder: (context, auth, _) {
         final isResolving =
-            auth.state is AuthInitial || auth.state is AuthLoading;
+            _isResolvingRole ||
+            auth.state is AuthInitial ||
+            auth.state is AuthLoading;
         return AnimatedOpacity(
           opacity: isResolving ? 1.0 : 0.0,
           duration: const Duration(milliseconds: 400),
@@ -287,6 +315,29 @@ class _SplashScreenState extends State<SplashScreen>
               ),
             ),
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRoleResolutionError(String message) {
+    return Column(
+      children: [
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: AppTypography.bodyMedium.copyWith(color: AppColors.error),
+        ),
+        const SizedBox(height: 12),
+        TextButton(
+          onPressed: () => _resolveRole(context.read<AuthProvider>()),
+          child: const Text('إعادة المحاولة'),
+        ),
+        TextButton(
+          onPressed: () async {
+            await context.read<AuthProvider>().signOut();
+          },
+          child: const Text('تسجيل الخروج'),
         ),
       ],
     );

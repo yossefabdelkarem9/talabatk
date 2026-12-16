@@ -20,20 +20,17 @@ void main() {
     mockAuthProvider = MockAuthProvider();
     mockState = MockGoRouterState();
     provideDummy<AuthState>(const AuthUnauthenticated());
-    // Unified App: role defaults to null (customer default routing)
-    when(mockAuthProvider.userRole).thenReturn(null);
+    // Most route tests use a resolved customer role.
+    when(mockAuthProvider.userRole).thenReturn('customer');
   });
 
-  void atPath(String path) =>
-      when(mockState.matchedLocation).thenReturn(path);
+  void atPath(String path) => when(mockState.matchedLocation).thenReturn(path);
 
   void withAuthState(AuthState state) =>
       when(mockAuthProvider.state).thenReturn(state);
 
-  String? guard() => RouteGuard.redirect(
-        state: mockState,
-        authProvider: mockAuthProvider,
-      );
+  String? guard() =>
+      RouteGuard.redirect(state: mockState, authProvider: mockAuthProvider);
 
   // ── Test users ─────────────────────────────────────────────────────
   final completeUser = UserEntity(
@@ -277,13 +274,69 @@ void main() {
     });
   });
 
+  group('AuthAuthenticated (role routing)', () {
+    setUp(() => withAuthState(AuthAuthenticated(user: completeUser)));
+
+    test('waits on splash while the role is unresolved', () {
+      when(mockAuthProvider.userRole).thenReturn(null);
+      atPath(RouteConstants.home);
+      expect(guard(), RouteConstants.splash);
+
+      atPath(RouteConstants.splash);
+      expect(guard(), isNull);
+    });
+
+    test('routes a resolved driver from splash to its role hub', () {
+      when(mockAuthProvider.userRole).thenReturn('driver');
+      atPath(RouteConstants.splash);
+      expect(guard(), RouteConstants.driverHub);
+    });
+
+    test('protects nested driver routes from customer accounts', () {
+      when(mockAuthProvider.userRole).thenReturn('customer');
+      atPath('${RouteConstants.driverHub}/history');
+      expect(guard(), RouteConstants.home);
+    });
+
+    test('keeps a driver on its nested route', () {
+      when(mockAuthProvider.userRole).thenReturn('driver');
+      atPath('${RouteConstants.driverHub}/history');
+      expect(guard(), isNull);
+    });
+
+    test('redirects a driver away from customer-only routes', () {
+      when(mockAuthProvider.userRole).thenReturn('driver');
+      atPath(RouteConstants.home);
+      expect(guard(), RouteConstants.driverHub);
+
+      atPath(RouteConstants.checkout);
+      expect(guard(), RouteConstants.driverHub);
+    });
+
+    test('allows shared profile and settings routes for drivers', () {
+      when(mockAuthProvider.userRole).thenReturn('driver');
+      atPath(RouteConstants.profile);
+      expect(guard(), isNull);
+
+      atPath(RouteConstants.settings);
+      expect(guard(), isNull);
+    });
+
+    test('redirects a driver away from another role hub', () {
+      when(mockAuthProvider.userRole).thenReturn('driver');
+      atPath(RouteConstants.adminHub);
+      expect(guard(), RouteConstants.driverHub);
+    });
+  });
+
   // ═══════════════════════════════════════════════════════════════════
   // AuthError
   // ═══════════════════════════════════════════════════════════════════
 
   group('AuthError', () {
     final errorState = AuthError(
-        failure: AuthFailure(message: 'خطأ في التحقق', code: 'error'));
+      failure: AuthFailure(message: 'خطأ في التحقق', code: 'error'),
+    );
 
     test('allows login on error', () {
       withAuthState(errorState);
@@ -329,8 +382,11 @@ void main() {
       // Unauthenticated: MUST redirect — this was the bug
       withAuthState(const AuthUnauthenticated());
       atPath(RouteConstants.splash);
-      expect(guard(), RouteConstants.onboarding,
-          reason: 'AuthUnauthenticated@/ must redirect to onboarding');
+      expect(
+        guard(),
+        RouteConstants.onboarding,
+        reason: 'AuthUnauthenticated@/ must redirect to onboarding',
+      );
     });
 
     test('session restore sequence: Initial→Loading→Authenticated at /', () {
@@ -358,8 +414,9 @@ void main() {
     });
 
     test('OTP success sequence: OtpSent→Authenticated at /auth/otp', () {
-      withAuthState(const AuthOtpSent(
-          verificationId: 'vid', phoneNumber: '+201234567890'));
+      withAuthState(
+        const AuthOtpSent(verificationId: 'vid', phoneNumber: '+201234567890'),
+      );
       atPath(RouteConstants.otp);
       expect(guard(), isNull);
 
@@ -380,7 +437,8 @@ void main() {
 
     test('error recovery: Error→Unauthenticated at /auth/login', () {
       final errState = AuthError(
-          failure: AuthFailure(message: 'err', code: 'err'));
+        failure: AuthFailure(message: 'err', code: 'err'),
+      );
       withAuthState(errState);
       atPath(RouteConstants.login);
       expect(guard(), isNull);

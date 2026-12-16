@@ -51,13 +51,13 @@ import 'route_guard.dart';
 ///   → [RouteGuard.redirect] reads authProvider.state synchronously
 ///   → Navigation executes
 ///
-/// ─── Role Extensibility ───────────────────────────────────────────────
-/// The guard's [_handleAuthenticated] branch is the extension point
-/// for future Driver / Store / Admin role routing.
+/// ─── Role Routing ────────────────────────────────────────────────────
+/// Authenticated users are routed to their role hub after RoleResolver
+/// completes; unresolved roles remain on splash rather than defaulting.
 class AppRouter {
   AppRouter({required AuthProvider authProvider})
-      : _authProvider = authProvider,
-        _bridge = AuthRouterBridge(authProvider);
+    : _authProvider = authProvider,
+      _bridge = AuthRouterBridge(authProvider);
 
   final AuthProvider _authProvider;
   final AuthRouterBridge _bridge;
@@ -99,8 +99,7 @@ class AppRouter {
       GoRoute(
         path: RouteConstants.login,
         name: RouteConstants.nameLogin,
-        // Unified App: one email screen for every role (selector lives
-        // in RouteGuard, not in the UI).
+        // One email sign-in screen serves every role.
         pageBuilder: (context, state) =>
             _slide(state, const UnifiedAuthScreen()),
       ),
@@ -118,22 +117,26 @@ class AppRouter {
       GoRoute(
         path: RouteConstants.emailLogin,
         name: RouteConstants.nameEmailLogin,
-        pageBuilder: (context, state) => _slide(state, const EmailLoginScreen()),
+        pageBuilder: (context, state) =>
+            _slide(state, const EmailLoginScreen()),
       ),
       GoRoute(
         path: RouteConstants.emailRegister,
         name: RouteConstants.nameEmailRegister,
-        pageBuilder: (context, state) => _slide(state, const EmailRegisterScreen()),
+        pageBuilder: (context, state) =>
+            _slide(state, const EmailRegisterScreen()),
       ),
       GoRoute(
         path: RouteConstants.forgotPassword,
         name: RouteConstants.nameForgotPassword,
-        pageBuilder: (context, state) => _slide(state, const ForgotPasswordScreen()),
+        pageBuilder: (context, state) =>
+            _slide(state, const ForgotPasswordScreen()),
       ),
       GoRoute(
         path: RouteConstants.verifyEmail,
         name: RouteConstants.nameVerifyEmail,
-        pageBuilder: (context, state) => _slide(state, const VerifyEmailScreen()),
+        pageBuilder: (context, state) =>
+            _slide(state, const VerifyEmailScreen()),
       ),
 
       GoRoute(
@@ -145,8 +148,7 @@ class AppRouter {
       GoRoute(
         path: RouteConstants.profile,
         name: RouteConstants.nameProfile,
-        pageBuilder: (context, state) =>
-            _slide(state, const ProfileScreen()),
+        pageBuilder: (context, state) => _slide(state, const ProfileScreen()),
       ),
       GoRoute(
         path: RouteConstants.home,
@@ -158,8 +160,7 @@ class AppRouter {
       GoRoute(
         path: RouteConstants.addresses,
         name: RouteConstants.nameAddresses,
-        pageBuilder: (context, state) =>
-            _slide(state, const AddressesScreen()),
+        pageBuilder: (context, state) => _slide(state, const AddressesScreen()),
       ),
       GoRoute(
         path: RouteConstants.addAddress,
@@ -184,10 +185,7 @@ class AppRouter {
           final lng = extra['longitude'] as double?;
           return _slide(
             state,
-            MapPickerScreen(
-              initialLatitude: lat,
-              initialLongitude: lng,
-            ),
+            MapPickerScreen(initialLatitude: lat, initialLongitude: lng),
           );
         },
       ),
@@ -195,8 +193,7 @@ class AppRouter {
       GoRoute(
         path: RouteConstants.restaurants,
         name: RouteConstants.nameRestaurants,
-        pageBuilder: (context, state) =>
-            _slide(state, const HomeScreen()),
+        pageBuilder: (context, state) => _slide(state, const HomeScreen()),
       ),
       GoRoute(
         path: RouteConstants.restaurantDetail,
@@ -209,33 +206,27 @@ class AppRouter {
       GoRoute(
         path: RouteConstants.search,
         name: RouteConstants.nameSearch,
-        pageBuilder: (context, state) =>
-            _slide(state, const SearchScreen()),
+        pageBuilder: (context, state) => _slide(state, const SearchScreen()),
       ),
       GoRoute(
         path: RouteConstants.categoryRestaurants,
         name: RouteConstants.nameCategoryRestaurants,
         pageBuilder: (context, state) {
           final categoryId = state.pathParameters['categoryId'] ?? '';
-          return _slide(
-            state,
-            CategoryScreen(categoryId: categoryId),
-          );
+          return _slide(state, CategoryScreen(categoryId: categoryId));
         },
       ),
       // ─── Module 9 — Cart ───────────────────────────────────────────────
       GoRoute(
         path: RouteConstants.cart,
         name: RouteConstants.nameCart,
-        pageBuilder: (context, state) =>
-            _slide(state, const CartScreen()),
+        pageBuilder: (context, state) => _slide(state, const CartScreen()),
       ),
       // ─── Module 10 — Checkout & Orders ──────────────────────────────
       GoRoute(
         path: RouteConstants.checkout,
         name: RouteConstants.nameCheckout,
-        pageBuilder: (context, state) =>
-            _slide(state, const CheckoutScreen()),
+        pageBuilder: (context, state) => _slide(state, const CheckoutScreen()),
       ),
       GoRoute(
         path: RouteConstants.orderSuccess,
@@ -248,8 +239,7 @@ class AppRouter {
       GoRoute(
         path: RouteConstants.orders,
         name: RouteConstants.nameOrders,
-        pageBuilder: (context, state) =>
-            _fade(state, const OrdersScreen()),
+        pageBuilder: (context, state) => _fade(state, const OrdersScreen()),
       ),
       GoRoute(
         path: RouteConstants.orderDetails,
@@ -294,8 +284,7 @@ class AppRouter {
       GoRoute(
         path: RouteConstants.adminHub,
         name: RouteConstants.nameAdminHub,
-        pageBuilder: (context, state) =>
-            _fade(state, const AdminPanelScreen()),
+        pageBuilder: (context, state) => _fade(state, const AdminPanelScreen()),
       ),
     ],
 
@@ -330,12 +319,12 @@ class AppRouter {
           final isRtl = Directionality.of(context) == TextDirection.rtl;
           final begin = isRtl ? const Offset(-1, 0) : const Offset(1, 0);
           return SlideTransition(
-            position: Tween<Offset>(begin: begin, end: Offset.zero)
-                .chain(CurveTween(curve: Curves.easeOutCubic))
-                .animate(animation),
+            position: Tween<Offset>(
+              begin: begin,
+              end: Offset.zero,
+            ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
             child: FadeTransition(
-              opacity:
-                  CurveTween(curve: Curves.easeIn).animate(animation),
+              opacity: CurveTween(curve: Curves.easeIn).animate(animation),
               child: child,
             ),
           );
@@ -362,24 +351,29 @@ class _ErrorScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline_rounded,
-                color: Color(0xFFFF5252), size: 48),
+            const Icon(
+              Icons.error_outline_rounded,
+              color: Color(0xFFFF5252),
+              size: 48,
+            ),
             const SizedBox(height: 16),
             const Text(
               'حدث خطأ في التنقل',
               style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white),
+                fontFamily: 'Cairo',
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               error?.toString() ?? 'صفحة غير موجودة',
               style: const TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 13,
-                  color: Color(0xFFA7B1C2)),
+                fontFamily: 'Cairo',
+                fontSize: 13,
+                color: Color(0xFFA7B1C2),
+              ),
               textAlign: TextAlign.center,
             ),
           ],

@@ -41,19 +41,19 @@ class AuthProvider extends ChangeNotifier {
     required SendPasswordResetUseCase sendPasswordReset,
     required SendEmailVerificationUseCase sendEmailVerification,
     required DeleteAccountUseCase deleteAccount,
-  })  : _verifyPhoneNumber = verifyPhoneNumber,
-        _verifyOtp = verifyOtp,
-        _signInWithGoogle = signInWithGoogle,
-        _signOut = signOut,
-        _getCurrentUser = getCurrentUser,
-        _restoreSession = restoreSession,
-        _streamAuthState = streamAuthState,
-        _updateProfile = updateProfile,
-        _registerWithEmail = registerWithEmail,
-        _signInWithEmail = signInWithEmail,
-        _sendPasswordReset = sendPasswordReset,
-        _sendEmailVerification = sendEmailVerification,
-        _deleteAccount = deleteAccount;
+  }) : _verifyPhoneNumber = verifyPhoneNumber,
+       _verifyOtp = verifyOtp,
+       _signInWithGoogle = signInWithGoogle,
+       _signOut = signOut,
+       _getCurrentUser = getCurrentUser,
+       _restoreSession = restoreSession,
+       _streamAuthState = streamAuthState,
+       _updateProfile = updateProfile,
+       _registerWithEmail = registerWithEmail,
+       _signInWithEmail = signInWithEmail,
+       _sendPasswordReset = sendPasswordReset,
+       _sendEmailVerification = sendEmailVerification,
+       _deleteAccount = deleteAccount;
 
   // ─── Use Cases ────────────────────────────────────────────────────
   final VerifyPhoneNumberUseCase _verifyPhoneNumber;
@@ -80,7 +80,7 @@ class AuthProvider extends ChangeNotifier {
   /// ('admin' | 'merchant' | 'driver' | 'customer').
   ///
   /// Null until the splash screen finishes [RoleResolver.resolve].
-  /// [RouteGuard] treats null/unresolved as customer (safe default).
+  /// [RouteGuard] keeps a complete authenticated session on splash until then.
   String? _userRole;
   String? get userRole => _userRole;
 
@@ -172,8 +172,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _onAuthStateChanged(UserEntity? user) {
-    AppLogger.debug(
-        'Auth stream emitted: ${user?.uid ?? 'null'}', tag: _tag);
+    AppLogger.debug('Auth stream emitted: ${user?.uid ?? 'null'}', tag: _tag);
     if (user != null) {
       _emit(AuthAuthenticated(user: user));
     } else {
@@ -209,10 +208,12 @@ class AuthProvider extends ChangeNotifier {
           // The auth stream will pick up the signed-in user automatically
         } else {
           AppLogger.info('OTP sent. Awaiting user input.', tag: _tag);
-          _emit(AuthOtpSent(
-            verificationId: verificationId,
-            phoneNumber: phoneNumber,
-          ));
+          _emit(
+            AuthOtpSent(
+              verificationId: verificationId,
+              phoneNumber: phoneNumber,
+            ),
+          );
         }
       },
     );
@@ -238,8 +239,10 @@ class AuthProvider extends ChangeNotifier {
         _emit(AuthError(failure: failure));
       },
       (user) {
-        AppLogger.info('OTP confirmed. User authenticated: ${user.uid}',
-            tag: _tag);
+        AppLogger.info(
+          'OTP confirmed. User authenticated: ${user.uid}',
+          tag: _tag,
+        );
         _emit(AuthAuthenticated(user: user));
       },
     );
@@ -258,8 +261,7 @@ class AuthProvider extends ChangeNotifier {
 
     result.fold(
       (failure) {
-        AppLogger.error(
-            'Google Sign-In failed: ${failure.message}', tag: _tag);
+        AppLogger.error('Google Sign-In failed: ${failure.message}', tag: _tag);
         // Restore previous state if user cancelled
         if (failure is AuthFailure &&
             failure.code == 'google-sign-in-cancelled') {
@@ -291,7 +293,10 @@ class AuthProvider extends ChangeNotifier {
 
     result.fold(
       (failure) {
-        AppLogger.error('Email registration failed: ${failure.message}', tag: _tag);
+        AppLogger.error(
+          'Email registration failed: ${failure.message}',
+          tag: _tag,
+        );
         _emit(AuthError(failure: failure));
       },
       (user) {
@@ -350,12 +355,15 @@ class AuthProvider extends ChangeNotifier {
   /// Send email verification link.
   Future<bool> sendEmailVerification() async {
     AppLogger.info('Sending email verification link...', tag: _tag);
-    
+
     final result = await _sendEmailVerification();
 
     return result.fold(
       (failure) {
-        AppLogger.error('Email verification failed: ${failure.message}', tag: _tag);
+        AppLogger.error(
+          'Email verification failed: ${failure.message}',
+          tag: _tag,
+        );
         return false;
       },
       (_) {
@@ -422,8 +430,10 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     final uid = currentUser?.uid;
     if (uid == null) {
-      AppLogger.warning('updateProfile called without authenticated user.',
-          tag: _tag);
+      AppLogger.warning(
+        'updateProfile called without authenticated user.',
+        tag: _tag,
+      );
       return false;
     }
 
@@ -431,7 +441,12 @@ class AuthProvider extends ChangeNotifier {
     _emit(const AuthLoading());
 
     final result = await _updateProfile(
-      UpdateProfileParams(uid: uid, name: name, email: email, photoUrl: photoUrl),
+      UpdateProfileParams(
+        uid: uid,
+        name: name,
+        email: email,
+        photoUrl: photoUrl,
+      ),
     );
 
     return result.fold(
@@ -470,8 +485,9 @@ class AuthProvider extends ChangeNotifier {
   void _emit(AuthState newState) {
     if (_state == newState) return; // No redundant rebuilds
     AppLogger.debug(
-        'Auth state: ${_state.runtimeType} → ${newState.runtimeType}',
-        tag: _tag);
+      'Auth state: ${_state.runtimeType} → ${newState.runtimeType}',
+      tag: _tag,
+    );
     _state = newState;
     if (newState is AuthUnauthenticated) {
       _userRole = null; // Role is session-scoped — reset with the session
