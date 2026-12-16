@@ -1,5 +1,7 @@
 # Talabatak Implementation Status
 
+> **Historical snapshot — superseded.** Its counts and missing-feature list are from an earlier phase. Use [the current verified status](./ACTIVE_STATUS.md) and [implementation plan](../.azure/project-plan.md).
+
 *Last Audited: Initial Phase of Production-Ready MVP Transformation*
 
 This document provides a strictly code-based reality check of the Talabatak implementation, serving as the baseline for the upcoming completion phases.

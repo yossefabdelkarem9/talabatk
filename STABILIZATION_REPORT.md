@@ -1,5 +1,7 @@
 # TALABATAK — PLATFORM STABILIZATION SPRINT REPORT
 
+> **Historical sprint report.** These results describe the sprint at the date below and are not current release evidence. Use [the current status](docs/ACTIVE_STATUS.md) and [implementation plan](.azure/project-plan.md).
+
 **Date:** 2026-06-04  
 **Sprint Status:** ✅ **COMPLETED**  
 **Phase:** Platform Stabilization (Phase 2)

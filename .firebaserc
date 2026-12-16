@@ -1,6 +1,7 @@
 {
   "projects": {
-    "default": "talabatk-v3x"
+    "default": "demo-talabatak",
+    "production": "talabatk-v3x"
   },
   "targets": {
     "talabatk-v3x": {

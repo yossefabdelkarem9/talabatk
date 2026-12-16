@@ -1,5 +1,7 @@
 # Implementation Master Plan
 
+> **Historical proposal — superseded.** This document describes an earlier V2 migration plan and is not the active roadmap. Use [the current implementation plan](../.azure/project-plan.md) and [verified status](./ACTIVE_STATUS.md).
+
 This plan outlines the sequential phases to safely migrate the existing Talabatak MVP into the V2 Enterprise Marketplace architecture.
 
 ## Execution Rules

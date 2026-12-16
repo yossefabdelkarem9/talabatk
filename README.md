@@ -1,74 +1,58 @@
 # Talabatak (طلباتك)
 
-A premium, production-ready food delivery marketplace platform built with Flutter and Firebase.
+Talabatak is a Flutter/Firebase multi-role delivery marketplace under active development. It is **not currently certified as production-ready**. See [the verified status](docs/ACTIVE_STATUS.md) and [the Arabic implementation plan](.azure/project-plan.md) before relying on feature or deployment claims.
 
-## 📱 Overview
+## Repository layout
 
-Talabatak is a scalable, end-to-end food delivery MVP demonstrating Clean Architecture, advanced state management, real-time logistics, and robust security. It supports multiple authentication methods, reverse geocoding, a complex shopping cart engine, and a complete order management lifecycle.
+- `apps/talabatak_customer/` — customer application and the base of the unified role experience.
+- `apps/talabatak_merchant/` — merchant application.
+- `apps/talabatak_driver/` — driver application.
+- `apps/talabatak_admin/` — admin web application.
+- `functions/` — Firebase Cloud Functions.
+- `packages/` — shared Flutter packages.
+- `firestore.rules`, `storage.rules`, `firestore.indexes.json` — Firebase policy and index sources.
 
-## ✨ Features
+The repository also contains earlier role-specific implementations. Treat `docs/ACTIVE_STATUS.md` as the source of truth for which experience is currently active; do not assume every app directory is part of the next release.
 
-- **Authentication:** Google OAuth & Email/Password with persistent sessions.
-- **Location Services:** Interactive map picker with Mapbox/Google Maps integration and reverse geocoding for human-readable addresses.
-- **Catalog Navigation:** Dynamic category and restaurant filtering with rapid debounced search.
-- **Cart Engine:** Multi-item cart supporting complex business rules (single-restaurant restriction) and local persistence.
-- **Real-Time Orders:** Live order status tracking using Firestore data streams.
-- **Offline Resilience:** Global connectivity listener displaying offline banners and utilizing cached local preferences.
-- **Accessibility & UX:** VoiceOver/TalkBack support, Shimmer skeletons, and unified empty/error state handling.
+## Current capability and gaps
 
-## 🏗 Architecture
+The codebase includes customer catalog/cart/order flows, merchant and driver role screens, admin operations, Firebase rules and Functions code, and unit/integration tests. Some prior development reports record successful builds and deployments; those results have not been independently re-run as part of this checkout.
 
-Talabatak adheres to **Clean Architecture**:
-- **Presentation Layer:** Flutter UI widgets, `Provider` for state management, and `GoRouter` for deep-linkable navigation.
-- **Domain Layer:** Pure Dart entities (`UserEntity`, `CartEntity`, `OrderEntity`) and use cases mapping the business logic independently of any framework.
-- **Data Layer:** Repository implementations handling data fetching, caching via `shared_preferences`, and Firebase integrations.
-- **DI Container:** `get_it` controls the lifecycle of services and providers.
+The following are **not complete production capabilities**:
 
-## 🚀 Setup Instructions
+- Driver and merchant wallets are not backed by a reconciled, auditable financial ledger.
+- Product CSV import is not implemented.
+- Grocery, produce, restaurant, and pharmacy workflows need type-specific validation and acceptance tests.
+- Firebase Functions and the temporary role-rule bridges require deployment and security verification before production.
+- Current documentation has historical claims that must not be interpreted as a present-day release sign-off.
 
-### 1. Prerequisites
-- Flutter SDK (v3.24.x)
-- Dart SDK
-- Firebase CLI (`firebase-tools`)
+## Local setup
 
-### 2. Installation
+Prerequisites: Flutter/Dart versions compatible with each app's `pubspec.yaml`, Node.js 24 for `functions/`, and Firebase CLI for Emulator Suite commands.
+
+Run the local Auth, Firestore, and Storage emulators together with the customer app using one command:
+
 ```bash
-git clone https://github.com/your-username/talabatk.git
-cd talabatk
-flutter pub get
+bash scripts/run_local.sh
 ```
 
-### 3. Firebase Configuration
-Ensure you configure the Firebase project using the `flutterfire_cli`:
+The script locates the repository root automatically, uses `npx` for Firebase CLI, picks Flutter from `PATH` or `$HOME/flutter/bin/flutter`, and serves the app at `http://127.0.0.1:5173`. From inside `apps/talabatak_customer/`, use:
+
 ```bash
-flutterfire configure
-```
-Deploy the security rules and indexes:
-```bash
-firebase deploy --only firestore,storage
+bash ../../scripts/run_local.sh
 ```
 
-### 4. Run the App
-```bash
-flutter run
-```
+The unified customer app defaults to the local Auth, Firestore, and Storage emulators in every build mode. FCM, Analytics, and Crashlytics are disabled in emulator mode. The live backend is opt-in only with `--dart-define=FIREBASE_MODE=live`; do not use that during free development.
+To run on a physical device, start emulators separately and pass the development machine LAN address using `--dart-define=FIREBASE_EMULATOR_HOST=<LAN-IP>`. Android emulators use `10.0.2.2`; Web and desktop default to `127.0.0.1`.
 
-## 🧪 Testing
+To test Cloud Functions locally, install Node.js 24 and the `functions/` dependencies, then start the Functions Emulator too. Local Functions explicitly suppress FCM sends. The live Firebase project is available only through the explicit `production` alias / project ID; do not deploy until billing, security rules, and release approval have been reviewed.
 
-Talabatak is backed by a comprehensive suite of 169+ unit and widget tests achieving >85% coverage.
-To run the tests:
-```bash
-flutter test
-```
-To run static analysis:
-```bash
-flutter analyze
-```
+## Tests and release evidence
 
-## 📈 Monitoring & CI/CD
-- **Analytics:** Integrated Firebase Analytics tracking the e-commerce lifecycle (`add_to_cart`, `begin_checkout`, `order_created`).
-- **Crashlytics:** Active Firebase Crashlytics capturing Dart asynchronous errors and fatal UI exceptions.
-- **CI/CD:** GitHub Actions pipeline automatically checks formatting, runs analysis, executes all tests, and builds Web/APK binaries on push.
+Run analysis and tests separately for every active Flutter app. The number of tests and build/deployment status must be taken from fresh command output, not copied from older README or sprint reports. Before a release, run Emulator Rules tests, an end-to-end order-to-settlement scenario, and a production build for each released client.
 
----
-*Built with ❤️ utilizing Flutter and Firebase.*
+## Operations and decisions
+
+The first payment release is documented as cash on delivery. Electronic payment, commission rates, merchant/driver settlement policy, pharmacy restrictions, launch geography, and cloud budget require explicit product-owner decisions; see the implementation plan.
+
+Keep credentials out of source control and documentation. Use local ignored secret files only for development, and managed CI secrets for deployment.

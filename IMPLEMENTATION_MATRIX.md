@@ -1,5 +1,7 @@
 # Talabatak Ecosystem - Full Verification Audit Matrix
 
+> **Historical audit snapshot.** Status entries and test counts are not current release evidence. Use [the current status](docs/ACTIVE_STATUS.md) and [implementation plan](.azure/project-plan.md).
+
 ## 1. Files Modified & Created
 
 ### Modified Files (Recent Implementation)
@@ -85,10 +87,10 @@
 ### 🟡 DRIVER APP
 | Requirement | Status | Notes |
 |-------------|--------|-------|
-| Live Location Tracking | ⚠️ Partially Implemented | Sends `lat/lng` to Firestore, but Customer App Map Tracking UI is missing. |
+| Live Location Tracking | ✅ Implemented | Driver GPS is written to `drivers/{uid}` and the unified Customer order details screen renders the live driver location. |
 | Order Flow (Assigned -> Picked Up -> Delivered) | ✅ Implemented | Full state machine buttons implemented in `DriverHomeScreen`. |
 | Wallet & Earnings | ⚠️ Partially Implemented | `DriverHistoryScreen` shows raw count * 15 EGP, lacks actual payout/balance tracking. |
-| Smart Delivery Card (WhatsApp, Call, Navigate) | ❌ Not Implemented | Action buttons exist for statuses, but `url_launcher` deep-links for Call/WhatsApp/Maps are missing. |
+| Smart Delivery Card (WhatsApp, Call, Navigate) | ✅ Implemented | Unified Driver order card exposes Call, WhatsApp, and navigation actions; device-level verification remains. |
 
 ### 🟡 ADMIN DASHBOARD
 | Requirement | Status | Notes |
@@ -101,27 +103,30 @@
 ### 🟡 DISPATCH ENGINE & NOTIFICATIONS
 | Requirement | Status | Notes |
 |-------------|--------|-------|
-| Distance-based Dispatch Scoring | ⚠️ Partially Implemented | Exists locally in Merchant `_triggerDispatchEngine`, not on Backend. |
+| Distance-based Dispatch Scoring | ⚠️ Partially Implemented | Backend Haversine scoring is now implemented in `functions/index.js`; pending Blaze deployment and live verification. |
 | Prevent Duplicate Assignment | ✅ Implemented | Uses `runTransaction` in `_acceptOrder`. |
-| Fallback / Timeout Routing | ⚠️ Partially Implemented | Driver rejection routes to next driver, but timeout logic is missing. |
-| Firebase Cloud Messaging (FCM) | ✅ Implemented | Cloud Functions written, `NotificationService` handles client tokens. |
+| Fallback / Timeout Routing | ⚠️ Partially Implemented | 45-second offer timeout and rejected-driver fallback are implemented in Functions; pending production deployment and load tests. |
+| Firebase Cloud Messaging (FCM) | ⚠️ Partially Implemented | Client token persistence and backend sender are implemented; pending Blaze deployment and device-level delivery tests. |
 
 ### ❌ MISSING PRODUCTION REQUIREMENTS
 | Requirement | Status | Notes |
 |-------------|--------|-------|
 | Firestore Cost Optimization (Pagination, Limits) | ❌ Not Implemented | Most Streams pull full collections instead of paginated lists. |
 | Offline Mode for Drivers | ❌ Not Implemented | Driver flow crashes if internet drops between "Picked Up" and "Delivered". |
-| Audit Logs | ❌ Not Implemented | Changes by Admin/Merchant are not logged into an `audit_logs` collection. |
-| Disaster Recovery / Escalation | ❌ Not Implemented | No backend cron job to flag "Stuck Orders" after 1 hour. |
+| Audit Logs | ⚠️ Partially Implemented | Backend lifecycle, timeout, and stuck-order audit events are implemented; broader admin/merchant mutation coverage remains. |
+| Disaster Recovery / Escalation | ⚠️ Partially Implemented | Scheduled stuck-order detection is implemented for 60-minute escalation; restore drills and operational runbooks remain. |
 | Payment Gateway Integrations | ❌ Not Implemented | Wallet/InstaPay/Vodafone Cash scaffolds do not exist yet. |
 
 ---
 
 ## 7. Remaining Tasks for True Production Deployment
 
-1. **Implement `url_launcher` Smart Card for Driver App:** Add Call, WhatsApp, and Google Maps deep-links in the active order card.
-2. **Implement Live Map Tracking for Customer:** Add a `GoogleMap` / `FlutterMap` to `OrderDetailsScreen` that listens to `drivers/{driverId}` coordinates.
-3. **Migrate Dispatch Engine to Backend:** Move `_triggerDispatchEngine` logic to a Node.js Cloud Function so merchants don't pull all drivers locally (Security/Cost optimization).
-4. **Implement Pagination:** Refactor Admin and Merchant streams to use `.limit(20)` and "Load More" controllers to optimize Firestore reads.
-5. **Add Audit Logging Function:** Create a Cloud Function `onWrite` that logs state changes (e.g., driver bans, manual reassignments) to an `audit_logs` collection.
-6. **Deploy Functions & Rules:** Run Firebase CLI to deploy the Node.js functions, Indexes, and Rules to the actual Cloud Project.
+1. **Complete production verification:** Deploy Functions after Blaze upgrade and verify FCM, dispatch, timeout, and audit behavior against real devices.
+2. **Harden live map and dispatch edge cases:** Validate missing coordinates, offline drivers, stale offers, and repeated retries.
+3. **Implement Pagination:** Refactor Admin and Merchant streams to use `.limit(20)` and "Load More" controllers to optimize Firestore reads.
+4. **Expand Audit Logging:** Cover admin bans, approvals, manual reassignments, and merchant mutations.
+5. **Deploy Functions & Rules:** Upgrade to Blaze, deploy Functions/indexes/rules, then run end-to-end acceptance tests.
+
+> **Execution update — 27 October 2026:** Backend hardening started. Dispatch now uses Haversine distance, short-lived
+> driver offers, transactional protection, FCM token delivery, invalid-token cleanup, and scheduled timeout recovery.
+> These changes are code-complete and linted locally, but are not considered live until Firebase deployment and device tests pass.

@@ -61,7 +61,7 @@ class AddressRepositoryImpl implements AddressRepository {
         merge: false,
       );
 
-      return result.fold(
+      return await result.fold(
         (failure) => Left(failure),
         (_) => Right(model),
       );
@@ -103,7 +103,7 @@ class AddressRepositoryImpl implements AddressRepository {
         merge: true,
       );
 
-      return result.fold(
+      return await result.fold(
         (failure) => Left(failure),
         (_) => Right(model),
       );
@@ -260,7 +260,7 @@ class AddressRepositoryImpl implements AddressRepository {
         }
       });
 
-      return batchResult.fold(Left.new, (_) => const Right(null));
+      return await batchResult.fold(Left.new, (_) => const Right(null));
     } on FirebaseException catch (e, stack) {
       AppLogger.error('setDefaultAddress failed',
           tag: _tag, error: e, stackTrace: stack);
@@ -293,7 +293,7 @@ class AddressRepositoryImpl implements AddressRepository {
 
       if (toUpdate.isEmpty) return const Right(null);
 
-      return _db.runBatch((batch) {
+      return await _db.runBatch((batch) {
         for (final doc in toUpdate) {
           final ref = _db.instance
               .collection(_users)

@@ -192,7 +192,7 @@ class AuthRepositoryImpl implements AuthRepository {
         fields: updateData,
       );
 
-      return result.fold(
+      return await result.fold(
         (failure) => Left(failure),
         (_) async {
           final userResult = await _fetchUserFromFirestore(uid);

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../../core/logger/app_logger.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/env/app_env.dart';
 
 /// Top-level handler for background FCM messages (must be a top-level function).
 ///
@@ -30,8 +31,8 @@ class NotificationService {
   NotificationService({
     FirebaseMessaging? messaging,
     FirebaseFirestore? firestore,
-  })  : _messaging = messaging ?? FirebaseMessaging.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  }) : _messaging = messaging ?? FirebaseMessaging.instance,
+       _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseMessaging _messaging;
   final FirebaseFirestore _firestore;
@@ -43,6 +44,14 @@ class NotificationService {
   /// Initialize FCM. Call once after Firebase is initialized.
   /// Must be called from the main isolate.
   Future<void> initialize() async {
+    if (AppEnv.useFirebaseEmulators) {
+      AppLogger.info(
+        'FCM is unavailable in emulator mode; remote messaging is disabled.',
+        tag: _tag,
+      );
+      return;
+    }
+
     AppLogger.info('Initializing NotificationService...', tag: _tag);
 
     // Register the background handler (must be set before any other FCM call)
@@ -68,8 +77,9 @@ class NotificationService {
     final initialMessage = await _messaging.getInitialMessage();
     if (initialMessage != null) {
       AppLogger.info(
-          'App launched from notification: ${initialMessage.messageId}',
-          tag: _tag);
+        'App launched from notification: ${initialMessage.messageId}',
+        tag: _tag,
+      );
       _handleNotificationTap(initialMessage);
     }
 
@@ -94,7 +104,7 @@ class NotificationService {
 
     final granted =
         settings.authorizationStatus == AuthorizationStatus.authorized ||
-            settings.authorizationStatus == AuthorizationStatus.provisional;
+        settings.authorizationStatus == AuthorizationStatus.provisional;
 
     AppLogger.info(
       'Notification permission: ${settings.authorizationStatus.name}',
@@ -114,6 +124,11 @@ class NotificationService {
 
   /// Get the current FCM registration token.
   Future<String?> getFcmToken() async {
+    if (AppEnv.useFirebaseEmulators) {
+      AppLogger.info('FCM token is unavailable in emulator mode.', tag: _tag);
+      return null;
+    }
+
     try {
       // On iOS, APNS token must be available before FCM token
       if (!kIsWeb && Platform.isIOS) {
@@ -125,12 +140,18 @@ class NotificationService {
       }
 
       final token = await _messaging.getToken();
-      AppLogger.info('FCM Token retrieved: ${token?.substring(0, 20)}...',
-          tag: _tag);
+      AppLogger.info(
+        'FCM Token retrieved: ${token?.substring(0, 20)}...',
+        tag: _tag,
+      );
       return token;
     } catch (e, stack) {
-      AppLogger.error('Failed to get FCM token',
-          tag: _tag, error: e, stackTrace: stack);
+      AppLogger.error(
+        'Failed to get FCM token',
+        tag: _tag,
+        error: e,
+        stackTrace: stack,
+      );
       return null;
     }
   }
@@ -143,11 +164,14 @@ class NotificationService {
       final token = await getFcmToken();
       if (token == null) return;
 
-      await _firestore.collection(AppConstants.usersCollection).doc(userId).update({
-        'fcmToken': token,
-        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-        'platform': _getPlatformName(),
-      });
+      await _firestore
+          .collection(AppConstants.usersCollection)
+          .doc(userId)
+          .update({
+            'fcmToken': token,
+            'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
+            'platform': _getPlatformName(),
+          });
 
       AppLogger.info('FCM token saved for user: $userId', tag: _tag);
 
@@ -158,13 +182,17 @@ class NotificationService {
             .collection(AppConstants.usersCollection)
             .doc(userId)
             .update({
-          'fcmToken': newToken,
-          'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-        });
+              'fcmToken': newToken,
+              'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
+            });
       });
     } catch (e, stack) {
-      AppLogger.error('Failed to save FCM token to Firestore',
-          tag: _tag, error: e, stackTrace: stack);
+      AppLogger.error(
+        'Failed to save FCM token to Firestore',
+        tag: _tag,
+        error: e,
+        stackTrace: stack,
+      );
     }
   }
 
@@ -175,13 +203,17 @@ class NotificationService {
           .collection(AppConstants.usersCollection)
           .doc(userId)
           .update({
-        'fcmToken': FieldValue.delete(),
-        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-      });
+            'fcmToken': FieldValue.delete(),
+            'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
+          });
       AppLogger.info('FCM token removed for user: $userId', tag: _tag);
     } catch (e, stack) {
-      AppLogger.error('Failed to remove FCM token',
-          tag: _tag, error: e, stackTrace: stack);
+      AppLogger.error(
+        'Failed to remove FCM token',
+        tag: _tag,
+        error: e,
+        stackTrace: stack,
+      );
     }
   }
 
@@ -191,8 +223,12 @@ class NotificationService {
       await _messaging.deleteToken();
       AppLogger.info('FCM token deleted.', tag: _tag);
     } catch (e, stack) {
-      AppLogger.error('Failed to delete FCM token',
-          tag: _tag, error: e, stackTrace: stack);
+      AppLogger.error(
+        'Failed to delete FCM token',
+        tag: _tag,
+        error: e,
+        stackTrace: stack,
+      );
     }
   }
 
@@ -208,10 +244,7 @@ class NotificationService {
   }
 
   void _handleNotificationTap(RemoteMessage message) {
-    AppLogger.info(
-      'Notification tapped: ${message.data}',
-      tag: _tag,
-    );
+    AppLogger.info('Notification tapped: ${message.data}', tag: _tag);
     _onNotificationTapped(message);
   }
 
@@ -247,8 +280,12 @@ class NotificationService {
       await _messaging.subscribeToTopic(topic);
       AppLogger.info('Subscribed to topic: $topic', tag: _tag);
     } catch (e, stack) {
-      AppLogger.error('Failed to subscribe to topic: $topic',
-          tag: _tag, error: e, stackTrace: stack);
+      AppLogger.error(
+        'Failed to subscribe to topic: $topic',
+        tag: _tag,
+        error: e,
+        stackTrace: stack,
+      );
     }
   }
 
@@ -258,8 +295,12 @@ class NotificationService {
       await _messaging.unsubscribeFromTopic(topic);
       AppLogger.info('Unsubscribed from topic: $topic', tag: _tag);
     } catch (e, stack) {
-      AppLogger.error('Failed to unsubscribe from topic: $topic',
-          tag: _tag, error: e, stackTrace: stack);
+      AppLogger.error(
+        'Failed to unsubscribe from topic: $topic',
+        tag: _tag,
+        error: e,
+        stackTrace: stack,
+      );
     }
   }
 

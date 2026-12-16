@@ -140,7 +140,7 @@ class AuthService {
         },
       );
 
-      return completer.future;
+      return await completer.future;
     } on FirebaseAuthException catch (e, stack) {
       AppLogger.error('verifyPhoneNumber mobile failed',
           tag: _tag, error: e, stackTrace: stack);
