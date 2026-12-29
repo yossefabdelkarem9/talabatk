@@ -55,4 +55,4 @@ Latest verification for the unified-role changes: `flutter test` passed **206 te
 
 The first payment release is documented as cash on delivery. Electronic payment, commission rates, merchant/driver settlement policy, pharmacy restrictions, launch geography, and cloud budget require explicit product-owner decisions; see the implementation plan.
 
-Keep credentials out of source control and documentation. Use local ignored secret files only for development, and managed CI secrets for deployment.
+Keep credentials out of source control and documentation. Use local ignored secret files only for development, and managed CI secrets for deployment
